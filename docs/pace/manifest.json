@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
-  "published_at": "2026-09-15",
-  "dataset_version": "2026.09.15",
+  "published_at": "2026-11-16",
+  "dataset_version": "2026.11.16",
   "schema_version": 4,
   "generator": {
     "script": "tools/pace-data/build_pace_data.py",
@@ -9,49 +9,49 @@
   },
   "files": [
     {
-      "name": "v4/2026.09.15/menOpenDouble.json",
-      "sha256": "bfe81b22d82474d567d4e3e35497ae0ca81b829f17ff60e821639bb85274ecd2",
-      "bytes": 11824
+      "name": "v4/2026.11.16/menOpenDouble.json",
+      "sha256": "be65984881d73a42cc57a1c6a23cb7e07fa1dbe5e3b7adb597c5ce3ec65ab482",
+      "bytes": 11537
     },
     {
-      "name": "v4/2026.09.15/menOpenSingle.json",
-      "sha256": "cb39030d64876d8ec4d5db49c896275d2381f009a3b4783a0b7c3f7cb0592fba",
-      "bytes": 12519
+      "name": "v4/2026.11.16/menOpenSingle.json",
+      "sha256": "ecf156f8c6c6f6e22f1c68a3666f314d626d618a465775f45678019f34bc4789",
+      "bytes": 12291
     },
     {
-      "name": "v4/2026.09.15/menProDouble.json",
-      "sha256": "c94501b283f1ab93f26d1f3da57dfd95d3c2e7cff7eb21d77a7e557bad27470a",
-      "bytes": 11104
+      "name": "v4/2026.11.16/menProDouble.json",
+      "sha256": "3666650cf571f22f3effd081d494007f906e655d9fd4bcef9aeb508ca461bc20",
+      "bytes": 11348
     },
     {
-      "name": "v4/2026.09.15/menProSingle.json",
-      "sha256": "355cadad3da745307f4ab4f993ec55891cd3641b22a59151135ea3c6f7e13b82",
-      "bytes": 12221
+      "name": "v4/2026.11.16/menProSingle.json",
+      "sha256": "f54d3741a9354b51283545f42a9a545759c56a923902e852c43a4e5b3f4d8f46",
+      "bytes": 12549
     },
     {
-      "name": "v4/2026.09.15/mixedDouble.json",
-      "sha256": "ed5cb9ffac80a90072b7e80f67abbff8b4f57dd56a95a37d8dd409efde8fc15b",
-      "bytes": 11631
+      "name": "v4/2026.11.16/mixedDouble.json",
+      "sha256": "4ac2096336200b37a9901683d6e2906589316cab208e7a84e4cfbb27b91a6c54",
+      "bytes": 12111
     },
     {
-      "name": "v4/2026.09.15/womenOpenDouble.json",
-      "sha256": "923373e84bca13126c376e353293920ddbfdbfa3ed234ec0f1c7124b059e2073",
-      "bytes": 12029
+      "name": "v4/2026.11.16/womenOpenDouble.json",
+      "sha256": "5d9a1946e28c7066c2cb905ddb0e2966218973b6be0853d56ad0634f9bf7a203",
+      "bytes": 12194
     },
     {
-      "name": "v4/2026.09.15/womenOpenSingle.json",
-      "sha256": "35f873b866b867c23342a428122f0cd0c32ebba8e55c92d8c9ea1cea007c1244",
-      "bytes": 11824
+      "name": "v4/2026.11.16/womenOpenSingle.json",
+      "sha256": "66467c9864ae52c7329a79de121f7502d1e6d34b73aac266419b0b6541403943",
+      "bytes": 11918
     },
     {
-      "name": "v4/2026.09.15/womenProDouble.json",
-      "sha256": "af169c9bf15c5befc42a36d82e7e784390d77557c42f6d93ccfcfc0e48d9b5db",
-      "bytes": 11293
+      "name": "v4/2026.11.16/womenProDouble.json",
+      "sha256": "ca7d726b687d4165461a6fe7b061b44724576941fe14f6b1aa9c59947633c980",
+      "bytes": 11219
     },
     {
-      "name": "v4/2026.09.15/womenProSingle.json",
-      "sha256": "118107003203b0a4ee90a632fafd7a7c804277388f0e4b61b1b1b6497d628a87",
-      "bytes": 11921
+      "name": "v4/2026.11.16/womenProSingle.json",
+      "sha256": "f3f63c56b1baef3ba85b9ace72841a77a8a78dd1c0a079eeb3753926e18e37b1",
+      "bytes": 11968
     }
   ],
   "coverage": {
@@ -66,26 +66,26 @@
       "2023",
       "2026"
     ],
-    "events": 240,
+    "events": 264,
     "divisions": 9,
     "excluded_divisions": [
       "ADAPTIVE_MEN",
       "ADAPTIVE_WOMEN"
     ],
-    "athletes_upstream": 1151948,
-    "athletes_published": 1151891,
-    "upstream_version": "20260915b",
-    "upstream_generated": "2026-09-15",
+    "athletes_upstream": 1341477,
+    "athletes_published": 1341435,
+    "upstream_version": "20261116a",
+    "upstream_generated": "2026-11-16",
     "events_by_division": {
-      "PRO MEN": 221,
-      "PRO WOMEN": 221,
-      "MEN": 231,
-      "WOMEN": 231,
-      "PRO MEN DOUBLES": 196,
-      "PRO WOMEN DOUBLES": 194,
-      "MEN DOUBLES": 230,
-      "WOMEN DOUBLES": 229,
-      "MIXED": 229
+      "PRO MEN": 245,
+      "PRO WOMEN": 245,
+      "MEN": 255,
+      "WOMEN": 255,
+      "PRO MEN DOUBLES": 220,
+      "PRO WOMEN DOUBLES": 218,
+      "MEN DOUBLES": 254,
+      "WOMEN DOUBLES": 253,
+      "MIXED": 253
     }
   }
 }
