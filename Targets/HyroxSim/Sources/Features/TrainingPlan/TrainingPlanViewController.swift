@@ -73,10 +73,10 @@ final class TrainingPlanViewController: UIViewController {
         ).day ?? 0
 
         let caption = UILabel()
-        caption.font = DesignTokens.Font.wide(11, weight: .heavy)
+        caption.font = DesignTokens.Font.wide(11, weight: .bold)
         caption.textColor = DesignTokens.Color.textSecondary
         caption.numberOfLines = 0
-        caption.setTracked(eventName.uppercased(), kern: 1.6)
+        caption.setTracked(eventName.uppercased(), kern: 0.8)
         add(caption, spacing: 2)
 
         let countdown = UILabel()
@@ -140,12 +140,12 @@ final class TrainingPlanViewController: UIViewController {
     private func makeWeekHeader(_ week: TrainingPlanWeek) -> UIView {
         let isCurrent = week.index == 0
         let title = UILabel()
-        title.font = DesignTokens.Font.wide(12, weight: .heavy)
+        title.font = DesignTokens.Font.wide(12, weight: .bold)
         title.textColor = isCurrent ? DesignTokens.Color.accent : DesignTokens.Color.textPrimary
         let weekText = isCurrent
             ? L.thisWeek
             : L.weekOfFormat(week.startDate.formatted(.dateTime.month(.abbreviated).day()))
-        title.setTracked(weekText.uppercased(), kern: 1.2)
+        title.setTracked(weekText.uppercased(), kern: 0.7)
 
         let remaining = week.weeksToRace == 0 ? L.raceWeekTag : L.weeksOutFormat(week.weeksToRace)
         let phasePill = TacticalPillBadge()

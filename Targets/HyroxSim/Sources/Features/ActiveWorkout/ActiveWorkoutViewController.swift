@@ -14,6 +14,7 @@ final class ActiveWorkoutViewController: UIViewController {
     private var uiTimer: Timer?
 
     private let gpsStatusView = UIStackView()
+    private let phasePillView = UIView()
     private let headerLabel = UILabel()
     private let titleLabel = UILabel()
     private let stripView = SegmentStripView(cellHeight: 6)
@@ -85,18 +86,35 @@ final class ActiveWorkoutViewController: UIViewController {
 
         setupGPSStatusView()
 
-        headerLabel.font = DesignTokens.Font.wide(12, weight: .heavy)
+        headerLabel.font = DesignTokens.Font.wide(11.5, weight: .bold)
         headerLabel.textColor = DesignTokens.Color.runAccent
+        headerLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        phasePillView.backgroundColor = DesignTokens.Color.runAccent.withAlphaComponent(0.15)
+        phasePillView.layer.cornerRadius = 13
+        phasePillView.layer.cornerCurve = .continuous
+        phasePillView.layer.borderWidth = 0.5
+        phasePillView.layer.borderColor = DesignTokens.Color.runAccent.withAlphaComponent(0.35).cgColor
+        phasePillView.clipsToBounds = true
+        phasePillView.setContentHuggingPriority(.required, for: .horizontal)
+        phasePillView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        phasePillView.addSubview(headerLabel)
+        NSLayoutConstraint.activate([
+            headerLabel.topAnchor.constraint(equalTo: phasePillView.topAnchor, constant: 5),
+            headerLabel.bottomAnchor.constraint(equalTo: phasePillView.bottomAnchor, constant: -5),
+            headerLabel.leadingAnchor.constraint(equalTo: phasePillView.leadingAnchor, constant: 11),
+            headerLabel.trailingAnchor.constraint(equalTo: phasePillView.trailingAnchor, constant: -11)
+        ])
 
         setupRaceControls()
         setupLapCard()
 
-        let topRow = UIStackView(arrangedSubviews: [headerLabel, UIView(), gpsStatusView, mapButton, raceDayButton, raceModeButton])
+        let topRow = UIStackView(arrangedSubviews: [phasePillView, UIView(), gpsStatusView, mapButton, raceDayButton, raceModeButton])
         topRow.axis = .horizontal
         topRow.alignment = .center
         topRow.spacing = 6
 
-        titleLabel.font = DesignTokens.Font.wide(20, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(20, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textPrimary
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.6
@@ -104,7 +122,7 @@ final class ActiveWorkoutViewController: UIViewController {
 
         timeCaption.font = .systemFont(ofSize: 10, weight: .bold)
         timeCaption.textColor = DesignTokens.Color.textSecondary
-        timeCaption.setTracked("SEGMENT TIME", kern: 1.5)
+        timeCaption.setTracked("SEGMENT TIME", kern: 0.7)
         timeCaption.isHidden = true
 
         segmentTimeLabel.font = DesignTokens.Font.bigNumber(Self.timerFontSize)
@@ -119,7 +137,7 @@ final class ActiveWorkoutViewController: UIViewController {
 
         [
             stripView, topRow, titleLabel, timeCaption, segmentTimeLabel,
-            segmentGoalRow, makeHairline(), statsRow, totalGoalRow
+            segmentGoalRow, statsRow, totalGoalRow
         ].forEach(contentStack.addArrangedSubview)
         contentStack.axis = .vertical
         contentStack.alignment = .fill
@@ -127,9 +145,9 @@ final class ActiveWorkoutViewController: UIViewController {
         contentStack.setCustomSpacing(14, after: stripView)
         contentStack.setCustomSpacing(10, after: topRow)
         contentStack.setCustomSpacing(Self.timerTopSpacing, after: titleLabel)
-        contentStack.setCustomSpacing(0, after: segmentTimeLabel)
-        contentStack.setCustomSpacing(16, after: segmentGoalRow)
-        contentStack.setCustomSpacing(14, after: statsRow)
+        contentStack.setCustomSpacing(4, after: segmentTimeLabel)
+        contentStack.setCustomSpacing(12, after: segmentGoalRow)
+        contentStack.setCustomSpacing(12, after: statsRow)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         contentStack.addArrangedSubview(lapCard)
         view.addSubview(contentStack)
@@ -152,9 +170,9 @@ final class ActiveWorkoutViewController: UIViewController {
             pauseOverlay.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        pauseLabel.font = DesignTokens.Font.wide(28, weight: .heavy)
+        pauseLabel.font = DesignTokens.Font.wide(26, weight: .bold)
         pauseLabel.textColor = DesignTokens.Color.textPrimary
-        pauseLabel.setTracked("PAUSED", kern: 4)
+        pauseLabel.setTracked("PAUSED", kern: 1.2)
         pauseLabel.translatesAutoresizingMaskIntoConstraints = false
         pauseOverlay.addSubview(pauseLabel)
         NSLayoutConstraint.activate([
@@ -165,13 +183,6 @@ final class ActiveWorkoutViewController: UIViewController {
 
     private static let timerFontSize: CGFloat = 116
     private static let timerTopSpacing: CGFloat = 8
-
-    private func makeHairline() -> UIView {
-        let line = UIView()
-        line.backgroundColor = DesignTokens.Color.hairline
-        line.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        return line
-    }
 
     // MARK: - 레이스 데이 컨트롤
 
@@ -235,7 +246,7 @@ final class ActiveWorkoutViewController: UIViewController {
         let venue = VenueCatalog.match(for: viewModel.makeRaceDayContext().raceTarget)
 
         lapCaptionLabel.text = "LAP"
-        lapCaptionLabel.font = .systemFont(ofSize: 11, weight: .black)
+        lapCaptionLabel.font = .systemFont(ofSize: 11, weight: .bold)
         lapCaptionLabel.textColor = DesignTokens.Color.accent
 
         lapHintLabel.text = Self.venueLapGuidance(for: venue)
@@ -245,7 +256,7 @@ final class ActiveWorkoutViewController: UIViewController {
         lapHintLabel.adjustsFontSizeToFitWidth = true
         lapHintLabel.minimumScaleFactor = 0.65
 
-        lapCountLabel.font = .monospacedDigitSystemFont(ofSize: 52, weight: .black)
+        lapCountLabel.font = DesignTokens.Font.athleticNumber(52, weight: .bold)
         lapCountLabel.textColor = .white
         lapCountLabel.textAlignment = .center
         lapCountLabel.text = "0"
@@ -310,7 +321,7 @@ final class ActiveWorkoutViewController: UIViewController {
     /// 켜짐/꺼짐에 따라 색만 바뀌는 "RACE" 라벨.
     private static func raceButtonTitle(isOn: Bool) -> AttributedString {
         var title = AttributedString("RACE")
-        title.font = UIFont.systemFont(ofSize: 12, weight: .black)
+        title.font = UIFont.systemFont(ofSize: 12, weight: .bold)
         title.foregroundColor = isOn ? UIColor.black : UIColor.white.withAlphaComponent(0.6)
         return title
     }
@@ -352,21 +363,24 @@ final class ActiveWorkoutViewController: UIViewController {
 
         for button in [pauseButton, endButton] {
             button.translatesAutoresizingMaskIntoConstraints = false
-            button.tintColor = .white
-            button.backgroundColor = UIColor(red: 0.110, green: 0.125, blue: 0.176, alpha: 1) // #1C202D
-            button.layer.cornerRadius = buttonSize / 2
+            button.layer.cornerCurve = .continuous
+            button.layer.cornerRadius = 22
             button.clipsToBounds = true
-            button.layer.borderWidth = 0
+            button.layer.borderWidth = 1
             button.widthAnchor.constraint(equalToConstant: buttonSize).isActive = true
             button.heightAnchor.constraint(equalToConstant: buttonSize).isActive = true
         }
 
         pauseButton.setImage(UIImage(systemName: "pause.fill"), for: .normal)
+        pauseButton.tintColor = .white
+        pauseButton.backgroundColor = DesignTokens.Color.surfaceElevated
+        pauseButton.layer.borderColor = DesignTokens.Color.borderStrong.cgColor
         pauseButton.addTarget(self, action: #selector(pauseTapped), for: .touchUpInside)
 
         endButton.setImage(UIImage(systemName: "xmark"), for: .normal)
         endButton.tintColor = .systemRed
         endButton.backgroundColor = UIColor.systemRed.withAlphaComponent(0.16)
+        endButton.layer.borderColor = UIColor.systemRed.withAlphaComponent(0.35).cgColor
         endButton.addTarget(self, action: #selector(endTapped), for: .touchUpInside)
 
         let controlRow = UIStackView(arrangedSubviews: [pauseButton, advanceControl, endButton])
@@ -425,8 +439,10 @@ final class ActiveWorkoutViewController: UIViewController {
 
     private func applyState() {
         let accent = accentColor(for: viewModel.accentKind)
-        headerLabel.setTracked(viewModel.segmentLabel, kern: 3)
+        headerLabel.setTracked(viewModel.segmentLabel, kern: 0.7)
         headerLabel.textColor = accent
+        phasePillView.backgroundColor = accent.withAlphaComponent(0.15)
+        phasePillView.layer.borderColor = accent.withAlphaComponent(0.35).cgColor
         titleLabel.text = viewModel.segmentSubLabel?.uppercased()
         titleLabel.isHidden = viewModel.segmentSubLabel == nil
 
@@ -664,13 +680,13 @@ private final class StatColumn: UIStackView {
     required init(coder: NSCoder) { fatalError() }
 
     func set(caption: String, value: String, color: UIColor = DesignTokens.Color.textPrimary) {
-        captionLabel.setTracked(caption, kern: 1)
+        captionLabel.setTracked(caption, kern: 0.7)
         valueLabel.text = value
         valueLabel.textColor = color
     }
 }
 
-/// "CAPTION  goal ........ delta" line.
+/// "CAPTION  goal ........ delta" dark instrument card.
 private final class GoalRow: UIStackView {
 
     private let valueLabel = UILabel()
@@ -682,12 +698,20 @@ private final class GoalRow: UIStackView {
         axis = .horizontal
         alignment = .lastBaseline
         spacing = 10
+        backgroundColor = DesignTokens.Color.surface
+        layer.cornerRadius = 20
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 0.5
+        layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        clipsToBounds = true
+        isLayoutMarginsRelativeArrangement = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
         minHeight.isActive = true
 
         let captionLabel = UILabel()
         captionLabel.font = .systemFont(ofSize: 10, weight: .bold)
         captionLabel.textColor = DesignTokens.Color.textSecondary
-        captionLabel.setTracked(caption, kern: 1.5)
+        captionLabel.setTracked(caption, kern: 0.7)
         captionLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         valueLabel.font = DesignTokens.Font.number(15, weight: .bold)

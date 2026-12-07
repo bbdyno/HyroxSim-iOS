@@ -14,6 +14,11 @@ final class MetricView: UIView {
     let valueLabel = UILabel()
     let captionLabel = UILabel()
 
+    private var topConstraint: NSLayoutConstraint!
+    private var leadingConstraint: NSLayoutConstraint!
+    private var trailingConstraint: NSLayoutConstraint!
+    private var bottomConstraint: NSLayoutConstraint!
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         setupUI()
@@ -30,14 +35,19 @@ final class MetricView: UIView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
+        topConstraint = stack.topAnchor.constraint(equalTo: topAnchor)
+        leadingConstraint = stack.leadingAnchor.constraint(equalTo: leadingAnchor)
+        trailingConstraint = stack.trailingAnchor.constraint(equalTo: trailingAnchor)
+        bottomConstraint = stack.bottomAnchor.constraint(equalTo: bottomAnchor)
+
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor)
+            topConstraint,
+            leadingConstraint,
+            trailingConstraint,
+            bottomConstraint
         ])
 
-        valueLabel.font = .monospacedDigitSystemFont(ofSize: 36, weight: .bold)
+        valueLabel.font = DesignTokens.Font.number(36, weight: .bold)
         valueLabel.textColor = .white
         valueLabel.textAlignment = .center
         valueLabel.adjustsFontSizeToFitWidth = true
@@ -45,8 +55,24 @@ final class MetricView: UIView {
         valueLabel.numberOfLines = 1
 
         captionLabel.font = .systemFont(ofSize: 11, weight: .bold)
-        captionLabel.textColor = UIColor.white.withAlphaComponent(0.5)
+        captionLabel.textColor = DesignTokens.Color.textSecondary
         captionLabel.textAlignment = .center
+    }
+
+    func applyInstrumentCardStyle(
+        cornerRadius: CGFloat = 18,
+        insets: UIEdgeInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+    ) {
+        backgroundColor = DesignTokens.Color.surface
+        layer.cornerRadius = cornerRadius
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 0.5
+        layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        clipsToBounds = true
+        topConstraint.constant = insets.top
+        leadingConstraint.constant = insets.left
+        trailingConstraint.constant = -insets.right
+        bottomConstraint.constant = -insets.bottom
     }
 
     func setValue(_ text: String, caption: String) {

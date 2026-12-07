@@ -41,9 +41,9 @@ struct ConfirmStartView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "play.fill")
-                            .font(.system(size: 13, weight: .black))
+                            .font(.system(size: 13, weight: .bold))
                         Text("Start Workout")
-                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .font(.system(size: 15, weight: .bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -98,12 +98,12 @@ struct ConfirmStartView: View {
 
             VStack(spacing: 2) {
                 Text("GOAL")
-                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(WatchTheme.voltGold)
-                    .tracking(0.8)
+                    .tracking(0.3)
 
                 Text(formatHMS(total))
-                    .font(.system(size: 24, weight: .black, design: .rounded).monospacedDigit())
+                    .font(WatchTheme.heroTimerFont(size: 26))
                     .foregroundStyle(.white)
             }
             .padding(.top, 2)

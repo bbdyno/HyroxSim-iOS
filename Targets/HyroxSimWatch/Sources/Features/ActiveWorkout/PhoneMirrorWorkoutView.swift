@@ -61,7 +61,7 @@ struct PhoneMirrorWorkoutView: View {
                 model.closeMirror()
             } label: {
                 Text(HyroxSimWatchStrings.Localizable.Mirror.close)
-                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)

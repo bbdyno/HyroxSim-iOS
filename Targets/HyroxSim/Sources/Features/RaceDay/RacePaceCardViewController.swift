@@ -111,7 +111,7 @@ final class RacePaceCardViewController: UIViewController {
 
         let titleLabel = UILabel()
         titleLabel.text = card.title.uppercased()
-        titleLabel.font = .systemFont(ofSize: 26, weight: .black)
+        titleLabel.font = .systemFont(ofSize: 26, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.accent
         titleLabel.numberOfLines = 2
         stack.addArrangedSubview(titleLabel)
@@ -128,7 +128,7 @@ final class RacePaceCardViewController: UIViewController {
         if let total = card.totalGoalSeconds {
             let totalLabel = UILabel()
             totalLabel.text = DurationFormatter.hms(total)
-            totalLabel.font = .monospacedDigitSystemFont(ofSize: 54, weight: .black)
+            totalLabel.font = DesignTokens.Font.athleticNumber(54, weight: .bold)
             totalLabel.textColor = DesignTokens.Color.textPrimary
             totalLabel.adjustsFontSizeToFitWidth = true
             totalLabel.minimumScaleFactor = 0.6
@@ -149,7 +149,7 @@ final class RacePaceCardViewController: UIViewController {
     }
 
     private func makeColumnHeader() -> UIView {
-        let font = UIFont.systemFont(ofSize: 11, weight: .black)
+        let font = UIFont.systemFont(ofSize: 11, weight: .bold)
 
         let segment = UILabel()
         segment.text = RaceDayLocalization.PaceCard.columnSegment
@@ -196,8 +196,7 @@ final class RacePaceCardViewController: UIViewController {
         config.title = RaceDayLocalization.PaceCard.share
         config.baseBackgroundColor = DesignTokens.Color.accent
         config.baseForegroundColor = .black
-        config.cornerStyle = .fixed
-        config.background.cornerRadius = 0
+        config.cornerStyle = .capsule
         config.image = UIImage(systemName: "square.and.arrow.up")
         config.imagePadding = 8
         shareButton.configuration = config
@@ -275,8 +274,12 @@ private final class RacePaceCardRowView: UIView {
 
     init(row: RacePaceCard.Row) {
         super.init(frame: .zero)
-        backgroundColor = UIColor.white.withAlphaComponent(0.04)
-        layer.cornerRadius = 0
+        backgroundColor = DesignTokens.Color.surface
+        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 0.5
+        layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        clipsToBounds = true
 
         let titleLabel = UILabel()
         titleLabel.text = row.title
@@ -307,7 +310,7 @@ private final class RacePaceCardRowView: UIView {
 
         let cumulativeLabel = UILabel()
         cumulativeLabel.text = row.cumulativeSeconds.map(DurationFormatter.hms) ?? "—"
-        cumulativeLabel.font = .monospacedDigitSystemFont(ofSize: 24, weight: .black)
+        cumulativeLabel.font = DesignTokens.Font.number(24, weight: .bold)
         cumulativeLabel.textColor = DesignTokens.Color.textPrimary
         cumulativeLabel.textAlignment = .right
         cumulativeLabel.adjustsFontSizeToFitWidth = true

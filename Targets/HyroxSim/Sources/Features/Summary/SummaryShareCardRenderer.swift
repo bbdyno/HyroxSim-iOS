@@ -98,9 +98,9 @@ struct SummaryShareCardRenderer {
         let brand = NSAttributedString(
             string: "HYROX SIM",
             attributes: [
-                .font: UIFont.systemFont(ofSize: 44, weight: .black),
+                .font: UIFont.systemFont(ofSize: 44, weight: .bold),
                 .foregroundColor: DesignTokens.Color.accent,
-                .kern: 6
+                .kern: 1.5
             ]
         )
         brand.draw(at: CGPoint(x: Metric.margin, y: y))
@@ -120,7 +120,7 @@ struct SummaryShareCardRenderer {
                 attributes: [
                     .font: UIFont.systemFont(ofSize: 34, weight: .bold),
                     .foregroundColor: DesignTokens.Color.textSecondary,
-                    .kern: 3
+                    .kern: 0.8
                 ]
             )
             text.draw(in: CGRect(x: Metric.margin, y: cursor, width: width, height: 48))
@@ -130,7 +130,7 @@ struct SummaryShareCardRenderer {
         let title = NSAttributedString(
             string: content.title,
             attributes: [
-                .font: UIFont.systemFont(ofSize: 56, weight: .heavy),
+                .font: UIFont.systemFont(ofSize: 56, weight: .bold),
                 .foregroundColor: DesignTokens.Color.textPrimary
             ]
         )
@@ -151,7 +151,7 @@ struct SummaryShareCardRenderer {
         let total = NSAttributedString(
             string: content.totalTimeText,
             attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: totalFontSize, weight: .black),
+                .font: DesignTokens.Font.athleticNumber(totalFontSize, weight: .bold),
                 .foregroundColor: DesignTokens.Color.textPrimary
             ]
         )
@@ -175,7 +175,7 @@ struct SummaryShareCardRenderer {
                 NSAttributedString(
                     string: deltaText,
                     attributes: [
-                        .font: UIFont.monospacedDigitSystemFont(ofSize: 38, weight: .black),
+                        .font: DesignTokens.Font.athleticNumber(38, weight: .bold),
                         .foregroundColor: color(for: content.deltaTone)
                     ]
                 )
@@ -202,9 +202,9 @@ struct SummaryShareCardRenderer {
             let header = NSAttributedString(
                 string: highlightTitle.uppercased(),
                 attributes: [
-                    .font: UIFont.systemFont(ofSize: 32, weight: .black),
+                    .font: UIFont.systemFont(ofSize: 32, weight: .bold),
                     .foregroundColor: DesignTokens.Color.accent,
-                    .kern: 4
+                    .kern: 1.0
                 ]
             )
             header.draw(at: CGPoint(x: Metric.margin, y: cursor))
@@ -237,7 +237,7 @@ struct SummaryShareCardRenderer {
         let value = NSAttributedString(
             string: highlight.valueText,
             attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: 44, weight: .black),
+                .font: DesignTokens.Font.athleticNumber(44, weight: .bold),
                 .foregroundColor: DesignTokens.Color.accent
             ]
         )

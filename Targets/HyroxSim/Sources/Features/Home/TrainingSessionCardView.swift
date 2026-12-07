@@ -71,7 +71,7 @@ final class TrainingSessionCardView: UIControl {
         addSubview(badgeView)
 
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
-        badgeLabel.font = .systemFont(ofSize: 10, weight: .black)
+        badgeLabel.font = .systemFont(ofSize: 10, weight: .bold)
         badgeLabel.textColor = DesignTokens.Color.accent
         badgeLabel.textAlignment = .center
         badgeView.addSubview(badgeLabel)

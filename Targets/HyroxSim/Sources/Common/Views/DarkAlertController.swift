@@ -51,8 +51,12 @@ final class DarkAlertController: UIViewController {
     }
 
     private func setupContainer() {
-        containerView.backgroundColor = UIColor(white: 0.12, alpha: 1)
-        containerView.layer.cornerRadius = 0
+        containerView.backgroundColor = DesignTokens.Color.surface
+        containerView.layer.cornerRadius = DesignTokens.Radius.card
+        containerView.layer.cornerCurve = .continuous
+        containerView.layer.borderWidth = 0.5
+        containerView.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        containerView.clipsToBounds = true
         containerView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(containerView)
         NSLayoutConstraint.activate([
@@ -98,10 +102,12 @@ final class DarkAlertController: UIViewController {
         // Text field
         if let config = textFieldConfig {
             let tf = UITextField()
-            tf.backgroundColor = UIColor(white: 0.2, alpha: 1)
+            tf.backgroundColor = DesignTokens.Color.surfaceElevated
             tf.textColor = .white
             tf.borderStyle = .none
-            tf.layer.cornerRadius = 0
+            tf.layer.cornerRadius = 12
+            tf.layer.cornerCurve = .continuous
+            tf.clipsToBounds = true
             let padding = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 0))
             tf.leftView = padding
             tf.leftViewMode = .always
@@ -121,7 +127,9 @@ final class DarkAlertController: UIViewController {
             let btn = UIButton(type: .system)
             btn.setTitle(action.title, for: .normal)
             btn.titleLabel?.font = .systemFont(ofSize: 16, weight: action.style == .cancel ? .regular : .bold)
-            btn.layer.cornerRadius = 0
+            btn.layer.cornerRadius = 14
+            btn.layer.cornerCurve = .continuous
+            btn.clipsToBounds = true
             btn.heightAnchor.constraint(equalToConstant: 44).isActive = true
 
             switch action.style {

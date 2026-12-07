@@ -174,9 +174,9 @@ final class AnalyticsHubViewController: UIViewController {
 
         heroCaptionLabel.font = .systemFont(ofSize: 10, weight: .bold)
         heroCaptionLabel.textColor = DesignTokens.Color.textSecondary
-        heroCaptionLabel.setTracked(HyroxSimStrings.Localizable.Analytics.Hero.predicted.uppercased(), kern: 1.4)
+        heroCaptionLabel.setTracked(HyroxSimStrings.Localizable.Analytics.Hero.predicted.uppercased(), kern: 0.8)
 
-        heroValueLabel.font = DesignTokens.Font.number(46, weight: .black)
+        heroValueLabel.font = DesignTokens.Font.number(46, weight: .bold)
         heroValueLabel.textColor = DesignTokens.Color.textPrimary
         heroValueLabel.adjustsFontSizeToFitWidth = true
         heroValueLabel.minimumScaleFactor = 0.65
@@ -278,7 +278,7 @@ final class AnalyticsHubViewController: UIViewController {
         let label = UILabel()
         label.font = .systemFont(ofSize: 10, weight: .bold)
         label.textColor = DesignTokens.Color.textSecondary
-        label.setTracked(text.uppercased(), kern: 1.5)
+        label.setTracked(text.uppercased(), kern: 0.8)
         return label
     }
 

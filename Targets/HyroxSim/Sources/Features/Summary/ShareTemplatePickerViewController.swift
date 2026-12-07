@@ -78,9 +78,9 @@ final class ShareTemplatePickerViewController: UIViewController {
         ).isActive = true
 
         let label = UILabel()
-        label.font = DesignTokens.Font.wide(11, weight: .heavy)
+        label.font = DesignTokens.Font.wide(11, weight: .bold)
         label.textColor = locked ? DesignTokens.Color.textSecondary : DesignTokens.Color.accent
-        label.setTracked((locked ? "PRO · " : "") + template.title.uppercased(), kern: 1.4)
+        label.setTracked((locked ? "PRO · " : "") + template.title.uppercased(), kern: 0.7)
 
         let column = UIStackView(arrangedSubviews: [preview, label])
         column.axis = .vertical

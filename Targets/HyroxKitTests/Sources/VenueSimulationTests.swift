@@ -15,7 +15,8 @@ final class VenueSimulationTests: XCTestCase {
     func testAllCatalogVenuesHaveValidGeometryAndOfficialStations() throws {
         XCTAssertGreaterThanOrEqual(VenueCatalog.all.count, 80)
         XCTAssertGreaterThanOrEqual(VenueCatalog.officialVenues.count, 20)
-        XCTAssertEqual(VenueCatalog.officialVenues.count, 22)
+        XCTAssertEqual(VenueCatalog.officialVenues.count, 23)
+        XCTAssertEqual(VenueCatalog.all.count, 85)
 
         // Ordering: seoul-kintex (0), incheon-convensia (1), other official maps, then estimated venues
         XCTAssertEqual(VenueCatalog.all[0].id, "seoul-kintex")
@@ -197,6 +198,20 @@ final class VenueSimulationTests: XCTestCase {
         let valencia = try XCTUnwrap(VenueCatalog.venue(withId: "valencia-official"))
         XCTAssertTrue(valencia.isOfficialMap)
         XCTAssertEqual(valencia.trackDirection, .clockwise)
+
+        // 4. Taipei Nangang (TaiNEX 1 4F Sky Dome L-N) Official Exact Layout
+        let taipei = try XCTUnwrap(VenueCatalog.venue(withId: "taipei-tainex"))
+        XCTAssertTrue(taipei.isOfficialMap)
+        XCTAssertEqual(taipei.hallWidthMeters, 180)
+        XCTAssertEqual(taipei.hallDepthMeters, 126)
+        XCTAssertEqual(taipei.trackLengthMeters, 435)
+        XCTAssertEqual(taipei.inArchSightings, [3, 3, 3, 3, 3, 3, 3, 3])
+        XCTAssertEqual(taipei.roxZoneTransitMeters, 116)
+        XCTAssertEqual(taipei.hallFootprintPolygon.count, 4)
+        XCTAssertEqual(taipei.inArchPoint.y, taipei.outArchPoint.y, accuracy: 0.01)
+        XCTAssertLessThan(taipei.inArchPoint.x, taipei.outArchPoint.x)
+        XCTAssertEqual(VenueCatalog.match(eventText: "타이페이 난강전시장").id, "taipei-tainex")
+        XCTAssertEqual(VenueCatalog.match(eventText: "南港展覽館").id, "taipei-tainex")
     }
 
     func testRegionalFilteringAndDistinctArchetypes() {
@@ -303,9 +318,9 @@ final class VenueSimulationTests: XCTestCase {
         XCTAssertEqual(store.resolvedVenue(baseVenue), baseVenue)
     }
 
-    func testBlueprintCompilerDecodesAll89VenuesAndCompilesAll12Topologies() throws {
+    func testBlueprintCompilerDecodesAll85VenuesAndCompilesAll12Topologies() throws {
         let records = VenueBlueprintCompiler.loadBundledGlobalVenues()
-        XCTAssertEqual(records.count, 89)
+        XCTAssertEqual(records.count, 85)
 
         let dataset = VenueBlueprintDataset(
             schemaVersion: 2,
@@ -316,9 +331,9 @@ final class VenueSimulationTests: XCTestCase {
         )
         let data = try JSONEncoder().encode(dataset)
         let decodedVenues = try VenueBlueprintCompiler.decodeGlobalVenues(from: data)
-        XCTAssertEqual(decodedVenues.count, 89)
+        XCTAssertEqual(decodedVenues.count, 85)
 
-        // Verify VenueSimulationPlan.make produces valid 0...1 snapshots across ALL 89 venues
+        // Verify VenueSimulationPlan.make produces valid 0...1 snapshots across ALL 85 venues
         let template = HyroxPresets.menOpenSingle
         for venue in decodedVenues {
             let plan = VenueSimulationPlan.make(venue: venue, template: template)
@@ -327,7 +342,7 @@ final class VenueSimulationTests: XCTestCase {
                 let snap = plan.snapshot(at: t)
                 XCTAssertTrue(snap.athletePosition.x.isFinite)
                 XCTAssertTrue(snap.athletePosition.y.isFinite)
-                assertInUnitBounds(snap.athletePosition, context: "all89-\(venue.id)-\(venue.code)@\(i)")
+                assertInUnitBounds(snap.athletePosition, context: "all85-\(venue.id)-\(venue.code)@\(i)")
             }
         }
 
@@ -355,6 +370,15 @@ final class VenueSimulationTests: XCTestCase {
             XCTAssertEqual(compiled.topology, topology)
             XCTAssertEqual(compiled.stationBays.count, 8)
             XCTAssertFalse(compiled.ancillaryZones.isEmpty)
+
+            // Every procedural topology must place IN and OUT on the same perimeter straight (same X or same Y)
+            let sameHorizontalStraight = abs(compiled.inArchPoint.y - compiled.outArchPoint.y) < 0.03
+            let sameVerticalStraight = abs(compiled.inArchPoint.x - compiled.outArchPoint.x) < 0.03
+            XCTAssertTrue(
+                sameHorizontalStraight || sameVerticalStraight,
+                "\(topology.rawValue) IN \(compiled.inArchPoint) and OUT \(compiled.outArchPoint) must sit on the same straight"
+            )
+
             for waypoint in compiled.outerTrackWaypoints {
                 assertInUnitBounds(waypoint, context: "\(topology.rawValue)-track")
                 XCTAssertTrue(polygonContains(compiled.hallFootprintPolygon, point: waypoint))

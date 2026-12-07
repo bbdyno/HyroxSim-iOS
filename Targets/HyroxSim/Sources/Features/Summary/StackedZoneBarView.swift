@@ -25,7 +25,8 @@ final class StackedZoneBarView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        layer.cornerRadius = 0
+        layer.cornerRadius = 6
+        layer.cornerCurve = .continuous
         clipsToBounds = true
         backgroundColor = DesignTokens.Color.surfaceElevated
 

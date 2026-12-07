@@ -76,6 +76,11 @@ final class VenueSimulationViewController: UIViewController {
         )
     }
 
+    func selectVenue(id: String) {
+        guard let venue = VenueCatalog.venue(withId: id) else { return }
+        viewModel.selectVenue(venue)
+    }
+
     @objc private func didTapClose() {
         (presentingViewController ?? self).dismiss(animated: true)
     }

@@ -276,8 +276,7 @@ final class TeamSplitPlannerViewController: UIViewController {
         let button = UIButton(type: .system)
         var config = UIButton.Configuration.filled()
         config.image = UIImage(systemName: symbol)
-        config.cornerStyle = .fixed
-        config.background.cornerRadius = 0
+        config.cornerStyle = .capsule
         config.baseBackgroundColor = DesignTokens.Color.surfaceElevated
         config.baseForegroundColor = DesignTokens.Color.accent
         config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
@@ -310,8 +309,8 @@ final class TeamSplitPlannerViewController: UIViewController {
             return out
         }
         config.contentInsets = .init(top: 14, leading: 16, bottom: 14, trailing: 16)
-        config.background.cornerRadius = 0
-        config.background.strokeColor = DesignTokens.Color.accent
+        config.background.cornerRadius = 16
+        config.background.strokeColor = DesignTokens.Color.accent.withAlphaComponent(0.45)
         config.background.strokeWidth = 1
         let button = UIButton(configuration: config)
         button.contentHorizontalAlignment = .fill

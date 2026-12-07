@@ -114,7 +114,7 @@ final class TacticalPillBadge: UIView {
         iconView.setContentHuggingPriority(.required, for: .horizontal)
         iconView.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        titleLabel.font = DesignTokens.Font.wide(9.5, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(9.5, weight: .bold)
         titleLabel.numberOfLines = 1
         titleLabel.setContentHuggingPriority(.required, for: .horizontal)
         titleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -176,9 +176,9 @@ final class TacticalPillBadge: UIView {
             iconView.isHidden = true
         }
 
-        titleLabel.font = DesignTokens.Font.wide(9.5, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(9.5, weight: .bold)
         titleLabel.textColor = foreground
-        titleLabel.setTracked(text.uppercased(), kern: 1.1)
+        titleLabel.setTracked(text.uppercased(), kern: 0.7)
     }
 }
 
@@ -254,7 +254,7 @@ final class TacticalBentoTile: UIControl {
         badgeContainer.isHidden = true
         badgeContainer.translatesAutoresizingMaskIntoConstraints = false
 
-        badgeLabel.font = DesignTokens.Font.wide(9, weight: .heavy)
+        badgeLabel.font = DesignTokens.Font.wide(9, weight: .bold)
         badgeLabel.textColor = DesignTokens.Color.accent
         badgeLabel.textAlignment = .center
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -350,9 +350,9 @@ final class TacticalBentoTile: UIControl {
         }
 
         if let badge, !badge.isEmpty {
-            badgeLabel.font = DesignTokens.Font.wide(9, weight: .heavy)
+            badgeLabel.font = DesignTokens.Font.wide(9, weight: .bold)
             badgeLabel.textColor = symbolTint
-            badgeLabel.setTracked(badge.uppercased(), kern: 1.0)
+            badgeLabel.setTracked(badge.uppercased(), kern: 0.6)
             badgeContainer.backgroundColor = symbolTint.withAlphaComponent(0.14)
             badgeContainer.isHidden = false
         } else {
@@ -426,7 +426,7 @@ final class TacticalHeroBannerControl: UIControl {
         gradientLayer.zPosition = 0
         layer.insertSublayer(gradientLayer, at: 0)
 
-        titleLabel.font = DesignTokens.Font.wide(17, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(17, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textPrimary
         titleLabel.numberOfLines = 2
 
@@ -439,7 +439,7 @@ final class TacticalHeroBannerControl: UIControl {
         ctaPill.clipsToBounds = true
         ctaPill.isUserInteractionEnabled = false
 
-        ctaLabel.font = DesignTokens.Font.wide(10, weight: .heavy)
+        ctaLabel.font = DesignTokens.Font.wide(10, weight: .bold)
         ctaLabel.textColor = DesignTokens.Color.accent
         ctaLabel.numberOfLines = 1
         ctaLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -500,9 +500,9 @@ final class TacticalHeroBannerControl: UIControl {
         )
         titleLabel.text = title
         subtitleLabel.text = subtitle
-        ctaLabel.font = DesignTokens.Font.wide(10, weight: .heavy)
+        ctaLabel.font = DesignTokens.Font.wide(10, weight: .bold)
         ctaLabel.textColor = DesignTokens.Color.accent
-        ctaLabel.setTracked(ctaText.uppercased(), kern: 1.1)
+        ctaLabel.setTracked(ctaText.uppercased(), kern: 0.7)
 
         accessibilityLabel = [badgeText, title, subtitle, ctaText]
             .filter { !$0.isEmpty }
@@ -656,7 +656,7 @@ final class SegmentLegendBarView: UIView {
         let label = UILabel()
         label.font = .systemFont(ofSize: 10, weight: .bold)
         label.textColor = DesignTokens.Color.textSecondary
-        label.setTracked(title, kern: 0.8)
+        label.setTracked(title, kern: 0.6)
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8
 

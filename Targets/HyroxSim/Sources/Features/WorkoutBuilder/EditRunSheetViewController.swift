@@ -85,7 +85,9 @@ final class EditRunSheetViewController: UIViewController {
             btn.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
             btn.setTitleColor(.white, for: .normal)
             btn.backgroundColor = DesignTokens.Color.surface
-            btn.layer.cornerRadius = 0
+            btn.layer.cornerRadius = 12
+            btn.layer.cornerCurve = .continuous
+            btn.clipsToBounds = true
             btn.heightAnchor.constraint(equalToConstant: 36).isActive = true
             btn.tag = m
             btn.addTarget(self, action: #selector(presetTapped(_:)), for: .touchUpInside)
@@ -95,10 +97,12 @@ final class EditRunSheetViewController: UIViewController {
 
         let saveBtn = UIButton(type: .system)
         saveBtn.setTitle(mode.isEdit ? "Save" : "Add Run", for: .normal)
-        saveBtn.titleLabel?.font = DesignTokens.Font.wide(15, weight: .heavy)
+        saveBtn.titleLabel?.font = DesignTokens.Font.wide(15, weight: .bold)
         saveBtn.setTitleColor(.black, for: .normal)
         saveBtn.backgroundColor = DesignTokens.Color.accent
-        saveBtn.layer.cornerRadius = 0
+        saveBtn.layer.cornerRadius = 22
+        saveBtn.layer.cornerCurve = .continuous
+        saveBtn.clipsToBounds = true
         saveBtn.heightAnchor.constraint(equalToConstant: 44).isActive = true
         saveBtn.addTarget(self, action: #selector(saveTapped), for: .touchUpInside)
         stack.addArrangedSubview(saveBtn)

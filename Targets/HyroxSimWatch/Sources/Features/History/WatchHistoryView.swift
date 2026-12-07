@@ -85,7 +85,7 @@ struct WatchHistoryView: View {
 
             HStack(alignment: .center, spacing: 6) {
                 Text(DurationFormatter.hms(workout.totalDuration))
-                    .font(.system(size: 20, weight: .black, design: .rounded).monospacedDigit())
+                    .font(WatchTheme.heroTimerFont(size: 22))
                     .foregroundStyle(WatchTheme.voltGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

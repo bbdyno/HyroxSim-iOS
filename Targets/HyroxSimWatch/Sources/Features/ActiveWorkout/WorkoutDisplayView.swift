@@ -60,15 +60,10 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
     @ViewBuilder
     private func metricsPage(in proxy: GeometryProxy) -> some View {
         let horizontalPadding: CGFloat = proxy.size.width < 190 ? 10 : 12
-        let topPadding: CGFloat = 4
-        let isCompact = proxy.size.height < 190
-        let timerSize: CGFloat = isLuminanceReduced ? 44 : (isCompact ? 48 : 54)
-        let edgeClearance = max(proxy.size.width * 0.08, 14)
-        let knobSize: CGFloat = 44
-        // 넘김 손잡이는 왼쪽 아래 구석에 있다. 심박·총 시간은 그 오른쪽 같은 높이에 둔다 —
-        // 손잡이 위로 한 줄을 통째로 비우면 타이머가 작아진다.
-        let bottomContentInset: CGFloat = isLuminanceReduced ? 14 : edgeClearance + (knobSize - 20) / 2
-        let knobColumn: CGFloat = edgeClearance + knobSize + 6 - horizontalPadding
+        let topPadding: CGFloat = 2
+        let isCompact = proxy.size.height < 195
+        let timerSize: CGFloat = isLuminanceReduced ? 44 : (isCompact ? 46 : 54)
+        let controlHeight: CGFloat = isCompact ? 32 : 34
 
         VStack(spacing: 0) {
             if !model.stripCells.isEmpty {
@@ -78,15 +73,15 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
                     dimmed: isLuminanceReduced
                 )
                 .frame(height: 6)
-                .padding(.bottom, 6)
+                .padding(.bottom, 5)
             }
 
             phaseHeaderRow
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 2)
 
             Text(model.segmentElapsedText)
-                .font(.system(size: timerSize, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.heroTimerFont(size: timerSize))
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -95,57 +90,96 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
             deltaOrTargetBadge
                 .padding(.top, 2)
 
-            Spacer(minLength: 0)
-
             if !isLuminanceReduced {
-                HStack(alignment: .lastTextBaseline) {
-                    HStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 3) {
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9.5, weight: .bold))
                         Text(model.heartRateText)
-                            .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
+                            .font(WatchTheme.metricFont(size: isCompact ? 14 : 15, weight: .semibold))
                     }
                     .foregroundStyle(model.heartRateText == "—" ? .white.opacity(0.45) : displayHeartColor)
                     .lineLimit(1)
 
-                    Spacer(minLength: 4)
+                    Text("·")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(WatchTheme.textTertiary)
 
                     Text(model.totalElapsedText)
-                        .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.78))
+                        .font(WatchTheme.metricFont(size: isCompact ? 14 : 15, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.75)
                 }
-                .padding(.leading, knobColumn)
+                .padding(.top, 4)
+            }
+
+            Spacer(minLength: 2)
+
+            if !isLuminanceReduced {
+                bottomControlBar(height: controlHeight)
             }
         }
         .padding(.horizontal, horizontalPadding)
         .padding(.top, topPadding)
-        .padding(.bottom, bottomContentInset)
+        .padding(.bottom, isLuminanceReduced ? 10 : 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(WatchTheme.backgroundOLED.ignoresSafeArea())
-        .overlay {
-            if !isLuminanceReduced {
-                WorkoutControlBar(
-                    isLastSegment: model.isLastSegment,
-                    accentColor: accentColor,
-                    edgeClearance: edgeClearance,
-                    knobSize: knobSize,
-                    onAdvance: {
-                        WKInterfaceDevice.current().play(model.isLastSegment ? .success : .directionUp)
-                        model.advance()
+    }
+
+    @ViewBuilder
+    private func bottomControlBar(height: CGFloat) -> some View {
+        let advanceTint = model.isLastSegment ? WatchTheme.emerald : accentColor
+        HStack(spacing: 6) {
+            Button {
+                WKInterfaceDevice.current().play(.click)
+                model.togglePause()
+            } label: {
+                Image(systemName: model.isPaused ? "play.fill" : "pause.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(model.isPaused ? WatchTheme.coralAmber : .white)
+                    .frame(width: height + 10, height: height)
+                    .background(
+                        Capsule().fill(model.isPaused ? WatchTheme.coralAmber.opacity(0.18) : WatchTheme.surfaceElevated)
+                    )
+                    .overlay {
+                        Capsule().strokeBorder(
+                            model.isPaused ? WatchTheme.coralAmber.opacity(0.45) : WatchTheme.rimSubtle,
+                            lineWidth: 0.5
+                        )
                     }
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(nil, value: model.accent)
-                .animation(nil, value: model.isOverGoal)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.isPaused ? "Resume" : "Pause")
+
+            Button {
+                WKInterfaceDevice.current().play(model.isLastSegment ? .success : .directionUp)
+                model.advance()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: model.isLastSegment ? "checkmark" : "arrow.forward")
+                        .font(.system(size: 12, weight: .bold))
+                    Text(model.isLastSegment ? "FINISH" : "NEXT")
+                        .font(.system(size: 12, weight: .bold))
+                        .tracking(0.3)
+                        .lineLimit(1)
+                }
+                .foregroundStyle(advanceTint)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .background(Capsule().fill(advanceTint.opacity(0.16)))
+                .overlay {
+                    Capsule().strokeBorder(advanceTint.opacity(0.40), lineWidth: 0.5)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.isLastSegment ? "Finish workout" : "Next segment")
         }
     }
 
     @ViewBuilder
     private var phaseHeaderRow: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             if !model.isConnected {
                 WatchFrostedPill(
                     text: "PHONE DISCONNECTED",
@@ -164,11 +198,34 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
                     glow: !isLuminanceReduced
                 )
 
-                if model.accent == .roxZone,
-                   let nextTitle = model.nextDisplayTitle,
+                if model.accent == .run,
+                   model.supportsLapCounter,
+                   model.isLapCounterAvailable,
+                   model.lapCount > 0,
                    !isLuminanceReduced {
+                    WatchFrostedPill(
+                        text: "LAP \(model.lapCount)",
+                        tint: .white.opacity(0.88),
+                        fontSize: 9,
+                        horizontalPadding: 6,
+                        verticalPadding: 2.5
+                    )
+                } else if model.accent == .station,
+                          model.goalText != "—",
+                          let target = model.stationTargetText,
+                          !isLuminanceReduced {
+                    WatchFrostedPill(
+                        text: target,
+                        tint: .white.opacity(0.85),
+                        fontSize: 9,
+                        horizontalPadding: 6,
+                        verticalPadding: 2.5
+                    )
+                } else if model.accent == .roxZone,
+                          let nextTitle = model.nextDisplayTitle,
+                          !isLuminanceReduced {
                     Text("→ \(nextTitle)")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(WatchTheme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -194,17 +251,17 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
         if model.goalText != "—" {
             let deltaColor = isLuminanceReduced ? Color.white.opacity(0.85) : goalDeltaColor
             Text(model.goalDeltaText)
-                .font(.system(size: isLuminanceReduced ? 17 : 20, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.metricFont(size: isLuminanceReduced ? 16 : 18, weight: .semibold))
                 .foregroundStyle(deltaColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 3)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 2.5)
                 .background(Capsule().fill(deltaColor.opacity(isLuminanceReduced ? 0.08 : 0.16)))
                 .overlay {
                     Capsule().strokeBorder(deltaColor.opacity(isLuminanceReduced ? 0.2 : 0.42), lineWidth: 0.5)
                 }
-                .shadow(color: isLuminanceReduced ? .clear : deltaColor.opacity(0.32), radius: 5)
+                .shadow(color: isLuminanceReduced ? .clear : deltaColor.opacity(0.28), radius: 4)
         } else if !isLuminanceReduced, model.accent == .station, let target = model.stationTargetText {
             // 목표 시간이 없는 스테이션은 수행량이라도 보여 준다.
             WatchFrostedPill(

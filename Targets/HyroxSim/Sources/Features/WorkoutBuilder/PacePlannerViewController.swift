@@ -124,22 +124,26 @@ final class PacePlannerViewController: UIViewController {
         footerContainer.addSubview(separator)
 
         finetuneButton.setTitle(HyroxSimStrings.Localizable.Button.finetune, for: .normal)
-        finetuneButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .heavy)
+        finetuneButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .bold)
         finetuneButton.setTitleColor(DesignTokens.Color.accent, for: .normal)
         finetuneButton.backgroundColor = DesignTokens.Color.surface
-        finetuneButton.layer.cornerRadius = 0
+        finetuneButton.layer.cornerRadius = 22
+        finetuneButton.layer.cornerCurve = .continuous
         finetuneButton.layer.borderWidth = 1
-        finetuneButton.layer.borderColor = DesignTokens.Color.accent.cgColor
+        finetuneButton.layer.borderColor = DesignTokens.Color.accent.withAlphaComponent(0.4).cgColor
+        finetuneButton.clipsToBounds = true
         finetuneButton.translatesAutoresizingMaskIntoConstraints = false
         finetuneButton.addTarget(self, action: #selector(finetuneTapped), for: .touchUpInside)
         footerContainer.addSubview(finetuneButton)
 
         applyButton.setTitle(HyroxSimStrings.Localizable.Button.applyGoals, for: .normal)
-        applyButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .heavy)
+        applyButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .bold)
         applyButton.setTitleColor(.black, for: .normal)
         applyButton.setTitleColor(DesignTokens.Color.textSecondary, for: .disabled)
         applyButton.backgroundColor = DesignTokens.Color.accent
-        applyButton.layer.cornerRadius = 0
+        applyButton.layer.cornerRadius = 22
+        applyButton.layer.cornerCurve = .continuous
+        applyButton.clipsToBounds = true
         applyButton.translatesAutoresizingMaskIntoConstraints = false
         applyButton.addTarget(self, action: #selector(applyTapped), for: .touchUpInside)
         footerContainer.addSubview(applyButton)
@@ -532,7 +536,9 @@ final class PacePlannerViewController: UIViewController {
     private func makeRow(title: String, time: String, subtitle: String?, color: UIColor, elevated: Bool = false) -> UIView {
         let container = UIView()
         container.backgroundColor = elevated ? DesignTokens.Color.surface : .clear
-        container.layer.cornerRadius = 0
+        container.layer.cornerRadius = elevated ? 16 : 0
+        container.layer.cornerCurve = .continuous
+        container.clipsToBounds = elevated
 
         let titleLabel = UILabel()
         titleLabel.text = title

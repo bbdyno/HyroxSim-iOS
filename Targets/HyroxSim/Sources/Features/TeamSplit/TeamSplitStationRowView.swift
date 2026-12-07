@@ -35,7 +35,8 @@ final class TeamSplitShareBarView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = DesignTokens.Color.surfaceElevated
-        layer.cornerRadius = 0
+        layer.cornerRadius = 3
+        layer.cornerCurve = .continuous
         clipsToBounds = true
         heightAnchor.constraint(equalToConstant: 6).isActive = true
     }

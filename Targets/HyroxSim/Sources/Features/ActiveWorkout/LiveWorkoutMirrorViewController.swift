@@ -20,8 +20,10 @@ final class LiveWorkoutMirrorViewController: UIViewController {
 
     private let backgroundView = UIView()
     private let contentStack = UIStackView()
+    private let watchBadgePill = UIView()
     private let watchBadge = UILabel()
     private let gpsLabel = UILabel()
+    private let phaseBadgePill = UIView()
     private let headerLabel = UILabel()
     private let subHeaderLabel = UILabel()
     private let segmentMetric = MetricView()
@@ -92,6 +94,11 @@ final class LiveWorkoutMirrorViewController: UIViewController {
         subHeaderLabel.text = state.segmentSubLabel
         subHeaderLabel.isHidden = state.segmentSubLabel == nil
 
+        let phaseAccent = accentColor(for: state)
+        headerLabel.textColor = phaseAccent
+        phaseBadgePill.backgroundColor = phaseAccent.withAlphaComponent(0.15)
+        phaseBadgePill.layer.borderColor = phaseAccent.withAlphaComponent(0.35).cgColor
+
         segmentMetric.setValue(state.segmentElapsedText, caption: "CURRENT")
         totalMetric.setValue(state.totalElapsedText, caption: "TOTAL")
 
@@ -119,7 +126,6 @@ final class LiveWorkoutMirrorViewController: UIViewController {
             heartMetric.setValueColor(.white)
         }
 
-        headerLabel.textColor = accentColor(for: state)
         backgroundView.backgroundColor = backgroundColor(for: state)
         pauseButton.setImage(
             UIImage(systemName: state.isPaused ? "play.fill" : "pause.fill"),
@@ -156,11 +162,14 @@ final class LiveWorkoutMirrorViewController: UIViewController {
 
     private func applyConnectionBadge() {
         watchBadge.text = isConnected ? "⌚ LIVE FROM APPLE WATCH" : "⌚ WATCH DISCONNECTED"
-        watchBadge.textColor = isConnected ? DesignTokens.Color.accent : .systemRed
+        let tint = isConnected ? DesignTokens.Color.accent : DesignTokens.Color.destructive
+        watchBadge.textColor = tint
+        watchBadgePill.backgroundColor = tint.withAlphaComponent(0.14)
+        watchBadgePill.layer.borderColor = tint.withAlphaComponent(0.32).cgColor
     }
 
     private func setupUI() {
-        view.backgroundColor = .black
+        view.backgroundColor = DesignTokens.Color.background
 
         backgroundView.translatesAutoresizingMaskIntoConstraints = false
         backgroundView.backgroundColor = DesignTokens.Color.background
@@ -172,56 +181,103 @@ final class LiveWorkoutMirrorViewController: UIViewController {
             backgroundView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        watchBadge.font = .systemFont(ofSize: 10, weight: .black)
+        watchBadge.font = .systemFont(ofSize: 10, weight: .bold)
         watchBadge.textColor = DesignTokens.Color.accent
         watchBadge.textAlignment = .center
         watchBadge.text = "⌚ LIVE FROM APPLE WATCH"
         watchBadge.adjustsFontSizeToFitWidth = true
         watchBadge.minimumScaleFactor = 0.7
         watchBadge.accessibilityIdentifier = "liveMirror.watchBadge"
+        watchBadge.translatesAutoresizingMaskIntoConstraints = false
+
+        watchBadgePill.backgroundColor = DesignTokens.Color.accent.withAlphaComponent(0.14)
+        watchBadgePill.layer.cornerRadius = 12
+        watchBadgePill.layer.cornerCurve = .continuous
+        watchBadgePill.layer.borderWidth = 0.5
+        watchBadgePill.layer.borderColor = DesignTokens.Color.accent.withAlphaComponent(0.32).cgColor
+        watchBadgePill.clipsToBounds = true
+        watchBadgePill.addSubview(watchBadge)
+        NSLayoutConstraint.activate([
+            watchBadge.topAnchor.constraint(equalTo: watchBadgePill.topAnchor, constant: 4),
+            watchBadge.bottomAnchor.constraint(equalTo: watchBadgePill.bottomAnchor, constant: -4),
+            watchBadge.leadingAnchor.constraint(equalTo: watchBadgePill.leadingAnchor, constant: 10),
+            watchBadge.trailingAnchor.constraint(equalTo: watchBadgePill.trailingAnchor, constant: -10)
+        ])
 
         setupCloseButton()
 
-        gpsLabel.font = .systemFont(ofSize: 11, weight: .bold)
+        gpsLabel.font = .systemFont(ofSize: 10.5, weight: .semibold)
         gpsLabel.textAlignment = .center
-        gpsLabel.textColor = UIColor.white.withAlphaComponent(0.7)
+        gpsLabel.textColor = DesignTokens.Color.textSecondary
 
-        headerLabel.font = DesignTokens.Font.wide(20, weight: .heavy)
+        headerLabel.font = DesignTokens.Font.wide(14, weight: .bold)
         headerLabel.textAlignment = .center
-        headerLabel.textColor = .white
-        headerLabel.numberOfLines = 2
+        headerLabel.textColor = DesignTokens.Color.runAccent
+        headerLabel.numberOfLines = 1
         headerLabel.accessibilityIdentifier = "liveMirror.headerLabel"
+        headerLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        subHeaderLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        phaseBadgePill.backgroundColor = DesignTokens.Color.runAccent.withAlphaComponent(0.15)
+        phaseBadgePill.layer.cornerRadius = 15
+        phaseBadgePill.layer.cornerCurve = .continuous
+        phaseBadgePill.layer.borderWidth = 0.5
+        phaseBadgePill.layer.borderColor = DesignTokens.Color.runAccent.withAlphaComponent(0.35).cgColor
+        phaseBadgePill.clipsToBounds = true
+        phaseBadgePill.addSubview(headerLabel)
+        NSLayoutConstraint.activate([
+            headerLabel.topAnchor.constraint(equalTo: phaseBadgePill.topAnchor, constant: 6),
+            headerLabel.bottomAnchor.constraint(equalTo: phaseBadgePill.bottomAnchor, constant: -6),
+            headerLabel.leadingAnchor.constraint(equalTo: phaseBadgePill.leadingAnchor, constant: 14),
+            headerLabel.trailingAnchor.constraint(equalTo: phaseBadgePill.trailingAnchor, constant: -14)
+        ])
+
+        let phaseRow = UIStackView(arrangedSubviews: [UIView(), phaseBadgePill, UIView()])
+        phaseRow.axis = .horizontal
+        phaseRow.alignment = .center
+        phaseRow.distribution = .equalCentering
+
+        subHeaderLabel.font = .systemFont(ofSize: 16, weight: .semibold)
         subHeaderLabel.textAlignment = .center
-        subHeaderLabel.textColor = UIColor.white.withAlphaComponent(0.75)
+        subHeaderLabel.textColor = DesignTokens.Color.textSecondary
         subHeaderLabel.numberOfLines = 2
         subHeaderLabel.isHidden = true
 
-        segmentMetric.valueLabel.font = DesignTokens.Font.number(96)
-        totalMetric.valueLabel.font = .monospacedDigitSystemFont(ofSize: 24, weight: .bold)
-        totalMetric.widthAnchor.constraint(equalToConstant: 132).isActive = true
-        infoPrimaryMetric.valueLabel.font = .monospacedDigitSystemFont(ofSize: 28, weight: .bold)
-        infoSecondaryMetric.valueLabel.font = .monospacedDigitSystemFont(ofSize: 28, weight: .bold)
-        heartMetric.valueLabel.font = .monospacedDigitSystemFont(ofSize: 24, weight: .bold)
+        segmentMetric.valueLabel.font = DesignTokens.Font.bigNumber(108)
+        segmentMetric.captionLabel.font = .systemFont(ofSize: 10, weight: .bold)
 
-        let topMeta = UIStackView(arrangedSubviews: [watchBadge, gpsLabel])
+        totalMetric.applyInstrumentCardStyle(
+            cornerRadius: 14,
+            insets: UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        )
+        totalMetric.valueLabel.font = DesignTokens.Font.number(20, weight: .bold)
+        totalMetric.captionLabel.font = .systemFont(ofSize: 9.5, weight: .bold)
+        totalMetric.widthAnchor.constraint(equalToConstant: 118).isActive = true
+
+        infoPrimaryMetric.applyInstrumentCardStyle(cornerRadius: 18)
+        infoSecondaryMetric.applyInstrumentCardStyle(cornerRadius: 18)
+        heartMetric.applyInstrumentCardStyle(cornerRadius: 18)
+        infoPrimaryMetric.valueLabel.font = DesignTokens.Font.number(26, weight: .bold)
+        infoSecondaryMetric.valueLabel.font = DesignTokens.Font.number(26, weight: .bold)
+        heartMetric.valueLabel.font = DesignTokens.Font.number(24, weight: .bold)
+
+        let topMeta = UIStackView(arrangedSubviews: [watchBadgePill, gpsLabel])
         topMeta.axis = .vertical
+        topMeta.alignment = .center
         topMeta.spacing = 4
 
         let topRow = UIStackView(arrangedSubviews: [closeButton, topMeta, totalMetric])
         topRow.axis = .horizontal
         topRow.alignment = .center
-        topRow.spacing = 12
+        topRow.spacing = 10
 
         goalTitleLabel.font = .systemFont(ofSize: 10, weight: .bold)
         goalTitleLabel.textColor = DesignTokens.Color.textSecondary
-        goalTitleLabel.setTracked("SEGMENT GOAL", kern: 1.5)
+        goalTitleLabel.setTracked("SEGMENT GOAL", kern: 0.7)
 
-        goalValueLabel.font = .monospacedDigitSystemFont(ofSize: 24, weight: .bold)
+        goalValueLabel.font = DesignTokens.Font.number(22, weight: .bold)
         goalValueLabel.textColor = .white
 
-        goalDeltaLabel.font = DesignTokens.Font.number(28)
+        goalDeltaLabel.font = DesignTokens.Font.number(30, weight: .bold)
         goalDeltaLabel.textAlignment = .right
 
         let goalTextStack = UIStackView(arrangedSubviews: [goalTitleLabel, goalValueLabel])
@@ -234,39 +290,33 @@ final class LiveWorkoutMirrorViewController: UIViewController {
         goalStack.spacing = 12
         goalStack.translatesAutoresizingMaskIntoConstraints = false
 
+        goalCard.backgroundColor = DesignTokens.Color.surface
+        goalCard.layer.cornerRadius = 20
+        goalCard.layer.cornerCurve = .continuous
+        goalCard.layer.borderWidth = 0.5
+        goalCard.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        goalCard.clipsToBounds = true
         goalCard.translatesAutoresizingMaskIntoConstraints = false
         goalCard.addSubview(goalStack)
         NSLayoutConstraint.activate([
             goalStack.topAnchor.constraint(equalTo: goalCard.topAnchor, constant: 14),
-            goalStack.leadingAnchor.constraint(equalTo: goalCard.leadingAnchor),
-            goalStack.trailingAnchor.constraint(equalTo: goalCard.trailingAnchor),
+            goalStack.leadingAnchor.constraint(equalTo: goalCard.leadingAnchor, constant: 16),
+            goalStack.trailingAnchor.constraint(equalTo: goalCard.trailingAnchor, constant: -16),
             goalStack.bottomAnchor.constraint(equalTo: goalCard.bottomAnchor, constant: -14)
         ])
-        for anchor in [goalCard.topAnchor, goalCard.bottomAnchor] {
-            let line = UIView()
-            line.backgroundColor = DesignTokens.Color.hairline
-            line.translatesAutoresizingMaskIntoConstraints = false
-            goalCard.addSubview(line)
-            NSLayoutConstraint.activate([
-                line.leadingAnchor.constraint(equalTo: goalCard.leadingAnchor),
-                line.trailingAnchor.constraint(equalTo: goalCard.trailingAnchor),
-                line.heightAnchor.constraint(equalToConstant: 1),
-                line.centerYAnchor.constraint(equalTo: anchor)
-            ])
-        }
 
         let infoRow = UIStackView(arrangedSubviews: [infoPrimaryMetric, infoSecondaryMetric])
         infoRow.axis = .horizontal
         infoRow.alignment = .fill
         infoRow.distribution = .fillEqually
-        infoRow.spacing = 12
+        infoRow.spacing = 10
 
         contentStack.axis = .vertical
         contentStack.alignment = .fill
-        contentStack.spacing = 16
+        contentStack.spacing = 14
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         contentStack.addArrangedSubview(topRow)
-        contentStack.addArrangedSubview(headerLabel)
+        contentStack.addArrangedSubview(phaseRow)
         contentStack.addArrangedSubview(subHeaderLabel)
         contentStack.addArrangedSubview(segmentMetric)
         contentStack.addArrangedSubview(goalCard)
@@ -275,7 +325,7 @@ final class LiveWorkoutMirrorViewController: UIViewController {
         view.addSubview(contentStack)
 
         NSLayoutConstraint.activate([
-            contentStack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 20),
+            contentStack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
             contentStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
             contentStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24)
         ])
@@ -284,12 +334,16 @@ final class LiveWorkoutMirrorViewController: UIViewController {
     /// 워치가 끊겨도 화면에 갇히지 않도록, 연결 상태와 무관하게 항상 동작하는 닫기 버튼.
     /// `setControlsEnabled(_:)` 의 대상이 아니라는 점이 핵심이다.
     private func setupCloseButton() {
-        let size: CGFloat = 34
+        let size: CGFloat = 36
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         closeButton.setImage(UIImage(systemName: "chevron.down"), for: .normal)
         closeButton.tintColor = DesignTokens.Color.textPrimary
-        closeButton.backgroundColor = UIColor.black.withAlphaComponent(0.25)
+        closeButton.backgroundColor = DesignTokens.Color.surfaceElevated
         closeButton.layer.cornerRadius = size / 2
+        closeButton.layer.cornerCurve = .continuous
+        closeButton.layer.borderWidth = 0.5
+        closeButton.layer.borderColor = DesignTokens.Color.borderStrong.cgColor
+        closeButton.clipsToBounds = true
         closeButton.widthAnchor.constraint(equalToConstant: size).isActive = true
         closeButton.heightAnchor.constraint(equalToConstant: size).isActive = true
         closeButton.setContentHuggingPriority(.required, for: .horizontal)
@@ -309,21 +363,25 @@ final class LiveWorkoutMirrorViewController: UIViewController {
 
         for button in [pauseButton, endButton] {
             button.translatesAutoresizingMaskIntoConstraints = false
-            button.tintColor = .white
-            button.backgroundColor = .clear
-            button.layer.borderWidth = 1.5
-            button.layer.borderColor = UIColor.white.cgColor
+            button.layer.cornerCurve = .continuous
+            button.layer.cornerRadius = 22
+            button.clipsToBounds = true
+            button.layer.borderWidth = 1
             button.widthAnchor.constraint(equalToConstant: buttonSize).isActive = true
             button.heightAnchor.constraint(equalToConstant: buttonSize).isActive = true
         }
 
         pauseButton.setImage(UIImage(systemName: "pause.fill"), for: .normal)
+        pauseButton.tintColor = .white
+        pauseButton.backgroundColor = DesignTokens.Color.surfaceElevated
+        pauseButton.layer.borderColor = DesignTokens.Color.borderStrong.cgColor
         pauseButton.accessibilityIdentifier = "liveMirror.pauseButton"
         pauseButton.addTarget(self, action: #selector(pauseTapped), for: .touchUpInside)
 
         endButton.setImage(UIImage(systemName: "xmark"), for: .normal)
-        endButton.tintColor = DesignTokens.Color.destructive
-        endButton.layer.borderColor = DesignTokens.Color.destructive.cgColor
+        endButton.tintColor = .systemRed
+        endButton.backgroundColor = UIColor.systemRed.withAlphaComponent(0.16)
+        endButton.layer.borderColor = UIColor.systemRed.withAlphaComponent(0.35).cgColor
         endButton.accessibilityIdentifier = "liveMirror.endButton"
         endButton.addTarget(self, action: #selector(endTapped), for: .touchUpInside)
 

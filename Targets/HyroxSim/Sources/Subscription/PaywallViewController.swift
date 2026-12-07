@@ -112,14 +112,14 @@ final class PaywallViewController: UIViewController {
 
     private func buildContent() {
         let caption = UILabel()
-        caption.font = DesignTokens.Font.wide(11, weight: .heavy)
+        caption.font = DesignTokens.Font.wide(11, weight: .bold)
         caption.textColor = DesignTokens.Color.accent
-        caption.setTracked(L.caption.uppercased(), kern: 2)
+        caption.setTracked(L.caption.uppercased(), kern: 0.8)
         contentStack.addArrangedSubview(caption)
         contentStack.setCustomSpacing(10, after: caption)
 
         let headline = UILabel()
-        headline.font = DesignTokens.Font.wide(30, weight: .black)
+        headline.font = DesignTokens.Font.wide(30, weight: .bold)
         headline.textColor = DesignTokens.Color.textPrimary
         headline.numberOfLines = 0
         headline.text = L.headline
@@ -170,7 +170,7 @@ final class PaywallViewController: UIViewController {
 
         purchaseButton.backgroundColor = DesignTokens.Color.accent
         purchaseButton.setTitleColor(.black, for: .normal)
-        purchaseButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .heavy)
+        purchaseButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .bold)
         purchaseButton.titleLabel?.adjustsFontSizeToFitWidth = true
         purchaseButton.titleLabel?.minimumScaleFactor = 0.7
         purchaseButton.layer.cornerRadius = 27

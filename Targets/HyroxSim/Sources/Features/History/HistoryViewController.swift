@@ -212,7 +212,7 @@ private final class HistoryLockedCell: UITableViewCell {
         lockIcon.translatesAutoresizingMaskIntoConstraints = false
         iconPod.addSubview(lockIcon)
 
-        titleLabel.font = DesignTokens.Font.wide(13.5, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(13.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.accent
         titleLabel.numberOfLines = 0
         detailLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
@@ -305,7 +305,7 @@ private final class HistoryCardCell: UITableViewCell {
         divisionLabel.textColor = .white
         divisionLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        timeLabel.font = DesignTokens.Font.number(24, weight: .black)
+        timeLabel.font = DesignTokens.Font.number(24, weight: .bold)
         timeLabel.textColor = DesignTokens.Color.accent
 
         dateLabel.font = .systemFont(ofSize: 12, weight: .medium)

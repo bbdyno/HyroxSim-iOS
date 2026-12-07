@@ -130,15 +130,15 @@ struct ShareTemplateRenderer {
         let width = bounds.width - margin * 2
         var y: CGFloat = 420
 
-        y = draw(brandLine(), at: y, x: margin, width: width, font: DesignTokens.Font.wide(30, weight: .heavy),
-                 color: DesignTokens.Color.textSecondary, kern: 7) + 60
+        y = draw(brandLine(), at: y, x: margin, width: width, font: DesignTokens.Font.wide(30, weight: .bold),
+                 color: DesignTokens.Color.textSecondary, kern: 1.5) + 60
         y = draw(data.eventTitle.uppercased(), at: y, x: margin, width: width,
-                 font: DesignTokens.Font.wide(64, weight: .black), color: .white, maxLines: 3) + 14
+                 font: DesignTokens.Font.wide(64, weight: .bold), color: .white, maxLines: 3) + 14
         y = draw(metaLine(), at: y, x: margin, width: width, font: .systemFont(ofSize: 34, weight: .medium),
                  color: DesignTokens.Color.textSecondary, maxLines: 2) + 150
 
         y = draw(HyroxSimStrings.Localizable.Share.finish.uppercased(), at: y, x: margin, width: width,
-                 font: DesignTokens.Font.wide(30, weight: .heavy), color: DesignTokens.Color.accent, kern: 7) + 8
+                 font: DesignTokens.Font.wide(30, weight: .bold), color: DesignTokens.Color.accent, kern: 1.5) + 8
         y = drawFitted(data.totalTime, at: y, x: margin, width: width, maxSize: 300,
                        color: DesignTokens.Color.accent) + 30
 
@@ -147,15 +147,15 @@ struct ShareTemplateRenderer {
         if let delta = data.delta {
             let color = data.deltaIsAhead ? DesignTokens.Color.accent : DesignTokens.Color.overGoal
             let labelBottom = draw(HyroxSimStrings.Localizable.Share.vsGoal.uppercased(), at: y + 44, x: margin, width: width / 2,
-                                   font: DesignTokens.Font.wide(28, weight: .heavy),
-                                   color: DesignTokens.Color.textSecondary, kern: 5)
+                                   font: DesignTokens.Font.wide(28, weight: .bold),
+                                   color: DesignTokens.Color.textSecondary, kern: 1.2)
             _ = draw(delta, at: y, x: margin + width / 2, width: width / 2, font: DesignTokens.Font.bigNumber(110),
                      color: color, alignment: .right)
             y = max(labelBottom, y + 130) + 30
         }
         if let top = data.topPercentText {
             hairline(at: y, x: margin, width: width, context: context)
-            _ = draw(top, at: y + 34, x: margin, width: width, font: DesignTokens.Font.wide(54, weight: .black), color: .white)
+            _ = draw(top, at: y + 34, x: margin, width: width, font: DesignTokens.Font.wide(54, weight: .bold), color: .white)
         }
         drawFooter(in: bounds, margin: margin)
     }
@@ -167,15 +167,15 @@ struct ShareTemplateRenderer {
         let width = bounds.width - margin * 2
         var y: CGFloat = 80
 
-        y = draw(brandLine(), at: y, x: margin, width: width, font: DesignTokens.Font.wide(26, weight: .heavy),
-                 color: DesignTokens.Color.textSecondary, kern: 6) + 26
+        y = draw(brandLine(), at: y, x: margin, width: width, font: DesignTokens.Font.wide(26, weight: .bold),
+                 color: DesignTokens.Color.textSecondary, kern: 1.5) + 26
         // 제목과 완주 시간을 한 줄에.
         let timeFont = DesignTokens.Font.bigNumber(120)
         let timeWidth = (data.totalTime as NSString).size(withAttributes: [.font: timeFont]).width + 8
         _ = draw(data.totalTime, at: y - 10, x: bounds.width - margin - timeWidth, width: timeWidth,
                  font: timeFont, color: DesignTokens.Color.accent, alignment: .right)
         let titleBottom = draw(data.eventTitle.uppercased(), at: y, x: margin, width: width - timeWidth - 30,
-                               font: DesignTokens.Font.wide(44, weight: .black), color: .white, maxLines: 2)
+                               font: DesignTokens.Font.wide(44, weight: .bold), color: .white, maxLines: 2)
         let metaBottom = draw(metaLine(), at: titleBottom + 8, x: margin, width: width - timeWidth - 30,
                               font: .systemFont(ofSize: 28, weight: .medium),
                               color: DesignTokens.Color.textSecondary, maxLines: 2)
@@ -208,7 +208,7 @@ struct ShareTemplateRenderer {
 
     private func drawFooter(in bounds: CGRect, margin: CGFloat) {
         _ = draw("HYROXSIM", at: bounds.height - 96, x: margin, width: bounds.width - margin * 2,
-                 font: DesignTokens.Font.wide(24, weight: .heavy), color: DesignTokens.Color.textTertiary, kern: 6)
+                 font: DesignTokens.Font.wide(24, weight: .bold), color: DesignTokens.Color.textTertiary, kern: 1.5)
     }
 
     private func hairline(at y: CGFloat, x: CGFloat, width: CGFloat, context: CGContext) {

@@ -73,9 +73,9 @@ final class LevelViewController: UIViewController {
         add(caption(viewModel.caption, color: DesignTokens.Color.textSecondary), spacing: 6)
 
         let top = UILabel()
-        top.font = DesignTokens.Font.wide(13, weight: .heavy)
+        top.font = DesignTokens.Font.wide(13, weight: .bold)
         top.textColor = DesignTokens.Color.accent
-        top.setTracked(L.topCaption.uppercased(), kern: 2)
+        top.setTracked(L.topCaption.uppercased(), kern: 0.8)
         add(top, spacing: 0)
 
         let big = UILabel()
@@ -244,10 +244,10 @@ final class LevelViewController: UIViewController {
 
     private func caption(_ text: String, color: UIColor) -> UILabel {
         let label = UILabel()
-        label.font = DesignTokens.Font.wide(11, weight: .heavy)
+        label.font = DesignTokens.Font.wide(11, weight: .bold)
         label.textColor = color
         label.numberOfLines = 0
-        label.setTracked(text, kern: 1.6)
+        label.setTracked(text, kern: 0.8)
         return label
     }
 
@@ -300,7 +300,7 @@ final class LevelViewController: UIViewController {
         config.baseForegroundColor = DesignTokens.Color.textPrimary
         config.contentInsets = .init(top: 6, leading: 10, bottom: 6, trailing: 10)
         config.background.backgroundColor = DesignTokens.Color.surfaceElevated
-        config.background.cornerRadius = 0
+        config.background.cornerRadius = 12
         let button = UIButton(configuration: config)
         button.accessibilityIdentifier = "level.ageGroup"
         button.showsMenuAsPrimaryAction = true
@@ -356,12 +356,12 @@ final class LevelViewController: UIViewController {
     private func makeTableHeader() -> UIView {
         func head(_ text: String, alignment: NSTextAlignment = .right) -> UILabel {
             let label = UILabel()
-            label.font = DesignTokens.Font.wide(9.5, weight: .heavy)
+            label.font = DesignTokens.Font.wide(9.5, weight: .bold)
             label.textColor = DesignTokens.Color.textTertiary
             label.textAlignment = alignment
             label.adjustsFontSizeToFitWidth = true
             label.minimumScaleFactor = 0.7
-            label.setTracked(text.uppercased(), kern: 1)
+            label.setTracked(text.uppercased(), kern: 0.6)
             return label
         }
         let name = head(L.columnSegment, alignment: .left)
@@ -487,10 +487,10 @@ private final class DistributionBar: UIView {
 
         func edge(_ text: String, alignment: NSTextAlignment) -> UILabel {
             let label = UILabel()
-            label.font = DesignTokens.Font.wide(9.5, weight: .heavy)
+            label.font = DesignTokens.Font.wide(9.5, weight: .bold)
             label.textColor = DesignTokens.Color.textTertiary
             label.textAlignment = alignment
-            label.setTracked(text.uppercased(), kern: 1)
+            label.setTracked(text.uppercased(), kern: 0.6)
             label.translatesAutoresizingMaskIntoConstraints = false
             addSubview(label)
             return label

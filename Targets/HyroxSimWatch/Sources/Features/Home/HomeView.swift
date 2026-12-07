@@ -112,7 +112,7 @@ struct HomeView: View {
 
                 if let goalSeconds = target.goalDurationSeconds {
                     Text(DurationFormatter.hms(goalSeconds))
-                        .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
+                        .font(WatchTheme.metricFont(size: 13, weight: .semibold))
                         .foregroundStyle(WatchTheme.voltGold)
                         .lineLimit(1)
                 }
@@ -134,8 +134,8 @@ struct HomeView: View {
     private func sectionHeader(_ text: String) -> some View {
         HStack {
             Text(text)
-                .font(.system(size: 10, weight: .black, design: .rounded))
-                .tracking(0.8)
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.3)
                 .foregroundStyle(WatchTheme.voltGold)
             Spacer()
         }

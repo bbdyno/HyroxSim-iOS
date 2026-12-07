@@ -87,7 +87,7 @@ private struct OfficialMapBadge: View {
 
     var body: some View {
         Text(isOfficial ? "✓ 공식" : "예상")
-            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+            .font(.system(size: 9.5, weight: .bold))
             .foregroundStyle(isOfficial ? ArenaPalette.officialEmerald : ArenaPalette.textSecondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2.5)
@@ -145,7 +145,7 @@ private struct VenueTopControlHeader: View {
                             OfficialMapBadge(isOfficial: selectedVenue.isOfficialMap)
 
                             Text("\(selectedVenue.hallWidthMeters)×\(selectedVenue.hallDepthMeters)m · 1랩 \(selectedVenue.trackLengthMeters)m")
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .font(.system(size: 11, weight: .medium))
                                 .monospacedDigit()
                                 .foregroundStyle(ArenaPalette.textSecondary)
                                 .lineLimit(1)
@@ -169,7 +169,7 @@ private struct VenueTopControlHeader: View {
                             Image(systemName: viewModel.is3DMode ? "cube.fill" : "square.stack.3d.up")
                                 .font(.system(size: 11, weight: .bold))
                             Text(viewModel.is3DMode ? "3D" : "2D")
-                                .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 11.5, weight: .bold))
                                 .lineLimit(1)
                         }
                         .foregroundStyle(viewModel.is3DMode ? ArenaPalette.background : ArenaPalette.textPrimary)
@@ -249,7 +249,8 @@ private struct VenueQuickCityStrip: View {
                 HStack(spacing: 7) {
                     Button(action: onToggleOfficialOnly) {
                         Text("✓ 공식 \(officialCount)")
-                            .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
+                            .font(.system(size: 11.5, weight: .bold))
+                            .monospacedDigit()
                             .foregroundStyle(
                                 onlyOfficialMaps
                                     ? ArenaPalette.background
@@ -423,7 +424,8 @@ private struct VenueHeroMapStage: View {
                 .frame(width: 6, height: 6)
 
             Text(viewModel.segmentReadoutText)
-                .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                .font(.system(size: 11, weight: .bold))
+                .monospacedDigit()
                 .foregroundStyle(segmentAccent)
                 .lineLimit(1)
         }
@@ -480,7 +482,7 @@ private struct VenueHeroMapStage: View {
                     Text((viewModel.mode == .replay
                           ? HyroxSimStrings.Localizable.Venue.Mode.replay
                           : HyroxSimStrings.Localizable.Venue.Mode.goal).uppercased())
-                        .font(.system(size: 10, weight: .heavy))
+                        .font(.system(size: 10, weight: .bold))
                         .lineLimit(1)
                 }
                 .foregroundStyle(viewModel.mode == .replay ? ArenaPalette.background : ArenaPalette.textPrimary)
@@ -502,12 +504,10 @@ private struct VenueHeroMapStage: View {
     private var clockReadout: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(viewModel.elapsedClockText)
-                .font(.system(size: 16, weight: .heavy, design: .monospaced))
-                .monospacedDigit()
+                .font(.system(size: 18, weight: .bold).width(.condensed).monospacedDigit())
                 .foregroundStyle(.white)
             Text("/ \(viewModel.totalClockText)")
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                .monospacedDigit()
+                .font(.system(size: 12, weight: .semibold).width(.condensed).monospacedDigit())
                 .foregroundStyle(ArenaPalette.textSecondary)
         }
         .lineLimit(1)
@@ -574,8 +574,8 @@ private struct VenuePlaybackStrategyDeck: View {
                         Text((viewModel.isPlaying
                               ? HyroxSimStrings.Localizable.Venue.Controls.pause
                               : HyroxSimStrings.Localizable.Venue.Controls.play).uppercased())
-                            .font(.system(size: 13, weight: .heavy))
-                            .kerning(0.8)
+                            .font(.system(size: 13, weight: .bold))
+                            .kerning(0.5)
                     }
                     .foregroundStyle(ArenaPalette.background)
                     .frame(maxWidth: .infinity)
@@ -594,7 +594,7 @@ private struct VenuePlaybackStrategyDeck: View {
 
                 Button(action: viewModel.cycleSpeed) {
                     Text(viewModel.speedText)
-                        .font(.system(size: 12.5, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 12.5, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(ArenaPalette.accent)
                         .frame(minWidth: 50, minHeight: 42)
@@ -748,12 +748,12 @@ private struct TelemetryPod: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.system(size: 9.5, weight: .bold))
-                .kerning(0.8)
+                .kerning(0.6)
                 .foregroundStyle(ArenaPalette.textTertiary)
                 .lineLimit(1)
 
             Text(value)
-                .font(.system(size: 13.5, weight: .heavy, design: .monospaced))
+                .font(.system(size: 13.5, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
@@ -848,14 +848,15 @@ private struct VenueRunSplitsSection: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center) {
                     Text("RUN 1–8 · ARCH RULES")
-                        .font(.system(size: 10, weight: .heavy))
-                        .kerning(0.9)
+                        .font(.system(size: 10, weight: .bold))
+                        .kerning(0.6)
                         .foregroundStyle(ArenaPalette.textSecondary)
 
                     Spacer()
 
                     Text("\(VenueSimulationViewModel.formattedMeters(totalMeters))M TOTAL")
-                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold))
+                        .monospacedDigit()
                         .foregroundStyle(ArenaPalette.run)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3.5)
@@ -904,35 +905,38 @@ private struct RunSplitCell: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text("R\(row.runIndex)")
-                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold))
+                        .monospacedDigit()
                         .foregroundStyle(badgeTint)
                         .padding(.horizontal, 6.5)
                         .padding(.vertical, 2.5)
                         .background(Capsule().fill(badgeTint.opacity(0.18)))
 
                     Text("\(VenueSimulationViewModel.formattedMeters(row.distanceMeters))m")
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .font(.system(size: 12, weight: .bold))
+                        .monospacedDigit()
                         .foregroundStyle(isActive ? .white : ArenaPalette.textPrimary)
                         .lineLimit(1)
 
                     Spacer(minLength: 2)
 
                     Text(DurationFormatter.ms(row.targetDuration))
-                        .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 11.5, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(isActive ? ArenaPalette.run : ArenaPalette.textPrimary)
                 }
 
                 HStack(spacing: 4) {
                     Text("\(String(format: "%.1f", row.laps))L · \(row.archSighting)× \(row.usesWallBallArch ? "WB IN" : "IN")")
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 10, weight: .semibold))
+                        .monospacedDigit()
                         .foregroundStyle(row.usesWallBallArch ? ArenaPalette.officialEmerald : ArenaPalette.textSecondary)
                         .lineLimit(1)
 
                     Spacer(minLength: 2)
 
                     Text("\(DurationFormatter.ms(row.perLapDuration))/L")
-                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        .font(.system(size: 9.5, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(ArenaPalette.textTertiary)
                 }
@@ -962,8 +966,8 @@ private struct VenueStationQuickGrid: View {
 
         VStack(alignment: .leading, spacing: 8) {
             Text("STATIONS 1–8 · QUICK JUMP")
-                .font(.system(size: 10, weight: .heavy))
-                .kerning(0.9)
+                .font(.system(size: 10, weight: .bold))
+                .kerning(0.6)
                 .foregroundStyle(ArenaPalette.textSecondary)
 
             LazyVGrid(
@@ -1009,7 +1013,8 @@ private struct StationQuickCell: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Text(String(format: "%02d", stationNumber))
-                    .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 10, weight: .bold))
+                    .monospacedDigit()
                     .foregroundStyle(
                         isActive
                             ? ArenaPalette.background
@@ -1034,7 +1039,7 @@ private struct StationQuickCell: View {
                 Spacer(minLength: 2)
 
                 Text(splitText)
-                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 10.5, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(isActive ? ArenaPalette.accent : ArenaPalette.textSecondary)
             }
@@ -1112,7 +1117,8 @@ private struct VenuePickerSheet: View {
                     HStack(spacing: 6) {
                         Button(action: viewModel.toggleOfficialMapsOnly) {
                             Text("✓ 공식 도면 \(viewModel.officialVenueCount)")
-                                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 10.5, weight: .bold))
+                                .monospacedDigit()
                                 .foregroundStyle(
                                     viewModel.onlyOfficialMaps
                                         ? ArenaPalette.background
@@ -1186,7 +1192,7 @@ private struct VenuePickerSheet: View {
 
                         Button(action: onOpenOverride) {
                             Text("가이드 보정")
-                                .font(.system(size: 12, weight: .heavy))
+                                .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(ArenaPalette.background)
                                 .padding(.horizontal, 16)
                                 .frame(height: 36)
@@ -1227,11 +1233,12 @@ private struct VenuePickerSheet: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("글로벌 대회장 선택")
-                    .font(.system(size: 17, weight: .heavy))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white)
 
                 Text("\(viewModel.filteredVenues.count)개 대회장 표시 중 · 전체 \(viewModel.venues.count)개")
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
                     .foregroundStyle(ArenaPalette.textSecondary)
             }
 
@@ -1264,7 +1271,8 @@ private struct PickerRegionCapsule: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                .font(.system(size: 10.5, weight: .bold))
+                .monospacedDigit()
                 .foregroundStyle(isSelected ? ArenaPalette.background : ArenaPalette.textSecondary)
                 .padding(.horizontal, 11)
                 .frame(height: 30)
@@ -1317,7 +1325,7 @@ private struct VenuePickerRow: View {
                         .lineLimit(1)
 
                     Text("\(venue.hallWidthMeters)×\(venue.hallDepthMeters)m · \(venue.trackLengthMeters)m loop · \(venue.topology.displayName)")
-                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 10.5, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(ArenaPalette.textTertiary)
                         .lineLimit(1)
@@ -1436,14 +1444,14 @@ private struct VenueOverrideEditorSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(venueBadgeText)
-                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(ArenaPalette.background)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2.5)
                         .background(Capsule().fill(ArenaPalette.accent))
 
                     Text("ATHLETE GUIDE 코스 보정")
-                        .font(.system(size: 14, weight: .heavy))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.white)
                 }
 
@@ -1501,14 +1509,14 @@ private struct VenueOverrideEditorSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center) {
                 Text("전시장 평면 구조 (TOPOLOGY)")
-                    .font(.system(size: 10, weight: .heavy))
-                    .kerning(0.9)
+                    .font(.system(size: 10, weight: .bold))
+                    .kerning(0.6)
                     .foregroundStyle(ArenaPalette.textSecondary)
 
                 Spacer()
 
                 Text(draft.topology.displayName.uppercased())
-                    .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 9.5, weight: .bold))
                     .foregroundStyle(ArenaPalette.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -1557,19 +1565,18 @@ private struct VenueOverrideEditorSheet: View {
     private var trackLengthSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("트랙 1랩 길이 (TRACK LOOP)")
-                .font(.system(size: 10, weight: .heavy))
-                .kerning(0.9)
+                .font(.system(size: 10, weight: .bold))
+                .kerning(0.6)
                 .foregroundStyle(ArenaPalette.textSecondary)
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("1 LAP DISTANCE")
-                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(ArenaPalette.textTertiary)
 
                     Text("\(VenueSimulationViewModel.formattedMeters(draft.trackLengthMeters))M")
-                        .font(.system(size: 18, weight: .heavy, design: .monospaced))
-                        .monospacedDigit()
+                        .font(.system(size: 18, weight: .bold).width(.condensed).monospacedDigit())
                         .foregroundStyle(ArenaPalette.accent)
                 }
 
@@ -1595,7 +1602,7 @@ private struct VenueOverrideEditorSheet: View {
                     dismiss()
                 } label: {
                     Text("공식 기본값 복원")
-                        .font(.system(size: 12, weight: .heavy))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(ArenaPalette.destructive)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
@@ -1610,8 +1617,8 @@ private struct VenueOverrideEditorSheet: View {
                 dismiss()
             } label: {
                 Text("보정 적용")
-                    .font(.system(size: 13, weight: .heavy))
-                    .kerning(0.5)
+                    .font(.system(size: 13, weight: .bold))
+                    .kerning(0.4)
                     .foregroundStyle(ArenaPalette.background)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
@@ -1640,20 +1647,19 @@ private struct OverrideRunSpecCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 10, weight: .heavy))
-                .kerning(0.8)
+                .font(.system(size: 10, weight: .bold))
+                .kerning(0.6)
                 .foregroundStyle(ArenaPalette.textSecondary)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(distanceTitle)
-                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .font(.system(size: 9.5, weight: .bold))
                             .foregroundStyle(ArenaPalette.textTertiary)
 
                         Text("\(VenueSimulationViewModel.formattedMeters(distanceMeters))M")
-                            .font(.system(size: 16, weight: .heavy, design: .monospaced))
-                            .monospacedDigit()
+                            .font(.system(size: 16, weight: .bold).width(.condensed).monospacedDigit())
                             .foregroundStyle(.white)
                     }
 
@@ -1670,7 +1676,7 @@ private struct OverrideRunSpecCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(archTitle)
-                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(ArenaPalette.textTertiary)
 
                     HStack(spacing: 6) {
@@ -1680,7 +1686,8 @@ private struct OverrideRunSpecCard: View {
                                 archSighting = count
                             } label: {
                                 Text("\(count)회차")
-                                    .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
+                                    .font(.system(size: 11.5, weight: .bold))
+                                    .monospacedDigit()
                                     .foregroundStyle(isSelected ? ArenaPalette.background : ArenaPalette.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 34)

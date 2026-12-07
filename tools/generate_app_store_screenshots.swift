@@ -1,5 +1,8 @@
 import AppKit
+import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 struct LocalizedCopy {
     let tag: String
@@ -23,7 +26,9 @@ enum WatchStyle {
 
 enum DeviceFamily {
     case iPhone65
+    case playPhone9x16
     case iPad13
+    case playTablet16x9
     case watch(WatchStyle)
 }
 
@@ -36,18 +41,48 @@ struct RenderTarget {
 
 let phoneShots: [MarketingShot] = [
     .init(
+        slug: "official-86-venue-course-simulator",
+        sourceName: "iphone-arena.png",
+        accentHex: 0x38BDF8,
+        en: .init(
+            tag: "85+ VENUES",
+            title: "1:1 Official Venue Course Simulator",
+            subtitle: "Rehearse KINTEX, Songdo & 85+ global arenas in 2D CAD & 3D."
+        ),
+        ko: .init(
+            tag: "85+ 공식 대회장",
+            title: "실제 경기장 2D·3D 코스 시뮬레이션",
+            subtitle: "킨텍스·송도 등 전 세계 85+ 대회장 동선과 랩을 미리 달립니다."
+        )
+    ),
+    .init(
         slug: "plan-the-full-hyrox-rehearsal",
         sourceName: "iphone-home.png",
         accentHex: 0xFFD84C,
         en: .init(
-            tag: "RACE PREP",
+            tag: "APEX CARBON",
             title: "Plan The Full HYROX Rehearsal",
-            subtitle: "Pick an official division, set a goal time and start in one tap."
+            subtitle: "Pick an official division, track D-Day readiness and start in one tap."
         ),
         ko: .init(
-            tag: "레이스 준비",
+            tag: "레이스 커맨드 덱",
             title: "HYROX 리허설을 바로 시작하세요",
-            subtitle: "공식 디비전을 고르고 목표 시간을 정한 뒤 한 번에 시작합니다."
+            subtitle: "공식 디비전과 대회장 D-데이 목표를 확인하고 한 번에 시작합니다."
+        )
+    ),
+    .init(
+        slug: "smart-goal-splits-by-venue",
+        sourceName: "iphone-goal-setup.png",
+        accentHex: 0xFFD84C,
+        en: .init(
+            tag: "SMART GOALS",
+            title: "Venue-Aware Goal Split Budgeter",
+            subtitle: "Season 8–9 race benchmarks tuned to your arena's Roxzone."
+        ),
+        ko: .init(
+            tag: "스마트 목표",
+            title: "대회장 맞춤 구간 목표 배분",
+            subtitle: "시즌 8–9 실제 기록과 경기장 전이 거리를 반영해 목표를 설계합니다."
         )
     ),
     .init(
@@ -96,36 +131,6 @@ let phoneShots: [MarketingShot] = [
         )
     ),
     .init(
-        slug: "a-weekly-plan-to-race-day",
-        sourceName: "iphone-plan.png",
-        accentHex: 0xFFB800,
-        en: .init(
-            tag: "TRAINING PLAN",
-            title: "A Weekly Plan To Race Day",
-            subtitle: "Counted back from your race date and built around your weak spots."
-        ),
-        ko: .init(
-            tag: "훈련 계획",
-            title: "대회까지 주간 훈련 계획",
-            subtitle: "대회 날짜에서 거꾸로 세고 약점에 맞춰 만듭니다."
-        )
-    ),
-    .init(
-        slug: "your-season-in-numbers",
-        sourceName: "iphone-season.png",
-        accentHex: 0xFFD84C,
-        en: .init(
-            tag: "SEASON REPORT",
-            title: "Your Season In Numbers",
-            subtitle: "Workouts, races and your fastest finish of the year."
-        ),
-        ko: .init(
-            tag: "시즌 리포트",
-            title: "한 해를 숫자로 정리",
-            subtitle: "운동, 대회, 올해 가장 빠른 완주 기록을 모아 봅니다."
-        )
-    ),
-    .init(
         slug: "plan-goal-time-with-data-backed-splits",
         sourceName: "iphone-pace-planner.png",
         accentHex: 0xFFB800,
@@ -141,18 +146,18 @@ let phoneShots: [MarketingShot] = [
         )
     ),
     .init(
-        slug: "edit-every-run-rox-zone-and-station",
-        sourceName: "iphone-builder.png",
+        slug: "four-pro-accent-themes",
+        sourceName: "iphone-theme.png",
         accentHex: 0xFFD84C,
         en: .init(
-            tag: "CUSTOM BUILDER",
-            title: "Build Your Own Session",
-            subtitle: "Arrange runs and stations in any order and save it."
+            tag: "PRO THEMES",
+            title: "APEX CARBON & 4 Pro Themes",
+            subtitle: "Customize Volt, Kintex Cyan, Podium Emerald & Nitro Flame."
         ),
         ko: .init(
-            tag: "커스텀 빌더",
-            title: "나만의 세션을 구성",
-            subtitle: "러닝과 스테이션을 원하는 순서로 짜서 저장합니다."
+            tag: "프로 테마",
+            title: "APEX CARBON & 4종 프로 테마",
+            subtitle: "볼트·킨텍스 시안·포디움 에메랄드·니트로 플레임 테마를 지원합니다."
         )
     )
 ]
@@ -222,7 +227,9 @@ let watchShots: [MarketingShot] = [
 
 let targets: [RenderTarget] = [
     .init(folder: "iphone-6_5", family: .iPhone65, width: 1284, height: 2778),
+    .init(folder: "play-phone-9_16", family: .playPhone9x16, width: 1440, height: 2560),
     .init(folder: "ipad-13", family: .iPad13, width: 2064, height: 2752),
+    .init(folder: "play-tablet-16_9", family: .playTablet16x9, width: 2560, height: 1440),
     .init(folder: "watch-ultra-3", family: .watch(.ultra), width: 422, height: 514),
     .init(folder: "watch-series-11", family: .watch(.seriesModern), width: 416, height: 496),
     .init(folder: "watch-series-9", family: .watch(.seriesModern), width: 396, height: 484),
@@ -233,7 +240,8 @@ let targets: [RenderTarget] = [
 let fm = FileManager.default
 let root = URL(fileURLWithPath: fm.currentDirectoryPath)
 let sourcesDir = root.appendingPathComponent("docs/assets/screenshots")
-let outputDir = fm.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/HyroxSim-AppStore-Screenshots")
+let outputDir = root.appendingPathComponent("build/release-2.1.1/appstore-screenshots")
+let playAssetsDir = root.appendingPathComponent("build/release-2.1.1/play-assets")
 
 func color(_ hex: UInt32, alpha: CGFloat = 1.0) -> NSColor {
     let r = CGFloat((hex >> 16) & 0xff) / 255.0
@@ -318,10 +326,10 @@ func drawPosterBackground(in canvas: CGRect, accent: NSColor, family: DeviceFami
     let glowCenter: CGPoint
     let glowRadius: CGFloat
     switch family {
-    case .iPhone65:
+    case .iPhone65, .playPhone9x16:
         glowCenter = CGPoint(x: canvas.width * (variant == 2 ? 0.68 : 0.76), y: canvas.height * 0.83)
         glowRadius = canvas.width * 0.82
-    case .iPad13:
+    case .iPad13, .playTablet16x9:
         glowCenter = CGPoint(x: canvas.width * 0.78, y: canvas.height * 0.81)
         glowRadius = canvas.width * 0.64
     case .watch:
@@ -340,14 +348,6 @@ func drawPosterBackground(in canvas: CGRect, accent: NSColor, family: DeviceFami
     ))
     color(0xFFFFFF, alpha: 0.015).setFill()
     haze.fill()
-
-    let leftRail = NSBezierPath(roundedRect: CGRect(x: canvas.width * 0.055, y: canvas.height * 0.16, width: max(2, canvas.width * 0.008), height: canvas.height * 0.62), xRadius: 10, yRadius: 10)
-    accent.withAlphaComponent(0.78).setFill()
-    leftRail.fill()
-
-    let rightRail = NSBezierPath(roundedRect: CGRect(x: canvas.width * 0.937, y: canvas.height * 0.24, width: max(2, canvas.width * 0.008), height: canvas.height * 0.46), xRadius: 10, yRadius: 10)
-    accent.withAlphaComponent(0.54).setFill()
-    rightRail.fill()
 
     let border = NSBezierPath(roundedRect: canvas.insetBy(dx: 1, dy: 1), xRadius: canvas.width * 0.025, yRadius: canvas.width * 0.025)
     color(0xFFFFFF, alpha: 0.04).setStroke()
@@ -379,25 +379,32 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         safeX = width * 0.08
         textWidth = width * 0.36
         alignment = .left
-    case .iPhone65:
+    case .playTablet16x9:
+        safeX = width * 0.07
+        textWidth = width * 0.44
+        alignment = .left
+    case .iPhone65, .playPhone9x16:
         safeX = width * 0.09
-        textWidth = width * 0.74
+        textWidth = width * 0.80
         alignment = .left
     }
 
-    let eyebrowFontSize = min(width, height) * (isWatch ? 0.042 : 0.031)
+    let eyebrowFontSize = min(width, height) * (isWatch ? 0.042 : 0.030)
     let titleMultiplier: CGFloat
     let subtitleMultiplier: CGFloat
     switch family {
     case .watch:
-        titleMultiplier = 0.075
+        titleMultiplier = 0.072
         subtitleMultiplier = 0.027
     case .iPad13:
-        titleMultiplier = 0.062
-        subtitleMultiplier = 0.024
-    case .iPhone65:
-        titleMultiplier = 0.052
-        subtitleMultiplier = 0.022
+        titleMultiplier = 0.058
+        subtitleMultiplier = 0.023
+    case .playTablet16x9:
+        titleMultiplier = 0.064
+        subtitleMultiplier = 0.026
+    case .iPhone65, .playPhone9x16:
+        titleMultiplier = 0.049
+        subtitleMultiplier = 0.021
     }
     let titleFontSize = min(width, height) * titleMultiplier
     let subtitleFontSize = min(width, height) * subtitleMultiplier
@@ -428,8 +435,16 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         canvasHeight: height
     )
 
+    let tagFont = NSFont.systemFont(ofSize: eyebrowFontSize, weight: .bold)
+    let tagAttributes = attributedStyle(
+        font: tagFont,
+        color: accent,
+        alignment: .center
+    )
+    let measuredTagWidth = ceil((copy.tag as NSString).size(withAttributes: tagAttributes).width)
     let pillHeight = eyebrowRect.height
-    let pillWidth = min(textWidth, max(eyebrowRect.width * 0.24, CGFloat(copy.tag.count) * eyebrowFontSize * 0.78))
+    let pillHorizontalPad = pillHeight * 0.45
+    let pillWidth = min(textWidth, max(eyebrowRect.width * 0.22, measuredTagWidth + pillHorizontalPad * 2))
     let pillRect = alignment == .center
         ? CGRect(x: canvas.midX - pillWidth / 2, y: eyebrowRect.minY, width: pillWidth, height: pillHeight)
         : CGRect(x: eyebrowRect.minX, y: eyebrowRect.minY, width: pillWidth, height: pillHeight)
@@ -443,12 +458,8 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
 
     _ = drawText(
         copy.tag,
-        rect: pillRect.insetBy(dx: pillHeight * 0.38, dy: pillHeight * 0.18),
-        attributes: attributedStyle(
-            font: NSFont.systemFont(ofSize: eyebrowFontSize, weight: .heavy),
-            color: accent,
-            alignment: .center
-        )
+        rect: pillRect.insetBy(dx: pillHorizontalPad, dy: pillHeight * 0.18),
+        attributes: tagAttributes
     )
 
     let titleTop: CGFloat
@@ -457,8 +468,10 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         titleTop = height * 0.13
     case .iPad13:
         titleTop = height * 0.13
-    case .iPhone65:
-        titleTop = height * 0.14
+    case .playTablet16x9:
+        titleTop = height * 0.18
+    case .iPhone65, .playPhone9x16:
+        titleTop = height * 0.135
     }
     let titleHeight: CGFloat
     switch family {
@@ -466,8 +479,10 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         titleHeight = height * 0.16
     case .iPad13:
         titleHeight = height * 0.16
-    case .iPhone65:
-        titleHeight = height * 0.14
+    case .playTablet16x9:
+        titleHeight = height * 0.24
+    case .iPhone65, .playPhone9x16:
+        titleHeight = height * 0.135
     }
 
     let titleRect = rectFromTop(
@@ -482,9 +497,9 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
     switch family {
     case .watch:
         subtitleGap = height * 0.008
-    case .iPad13:
-        subtitleGap = height * 0.004
-    case .iPhone65:
+    case .iPad13, .playTablet16x9:
+        subtitleGap = height * 0.008
+    case .iPhone65, .playPhone9x16:
         subtitleGap = height * 0.008
     }
     let subtitleTop = titleTop + titleRect.height + subtitleGap
@@ -494,7 +509,9 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         subtitleHeight = height * 0.075
     case .iPad13:
         subtitleHeight = height * 0.072
-    case .iPhone65:
+    case .playTablet16x9:
+        subtitleHeight = height * 0.14
+    case .iPhone65, .playPhone9x16:
         subtitleHeight = height * 0.06
     }
     let subtitleRect = rectFromTop(
@@ -509,10 +526,10 @@ func drawHeader(copy: LocalizedCopy, accent: NSColor, canvas: CGRect, family: De
         copy.title,
         rect: titleRect,
         attributes: attributedStyle(
-            font: NSFont.systemFont(ofSize: titleFontSize, weight: .black),
+            font: NSFont.systemFont(ofSize: titleFontSize, weight: .bold),
             color: .white,
             alignment: alignment,
-            lineSpacing: titleFontSize * 0.1
+            lineSpacing: titleFontSize * 0.12
         )
     )
 
@@ -702,12 +719,34 @@ func renderShot(target: RenderTarget, shot: MarketingShot, copy: LocalizedCopy, 
             canvasHeight: canvas.height
         )
         drawPhoneFrame(in: bodyRect, screenshot: screenshot)
+    case .playPhone9x16:
+        let bodyWidth = canvas.width * 0.48
+        let bodyHeight = bodyWidth * 2.06
+        let bodyRect = rectFromTop(
+            x: canvas.midX - bodyWidth / 2,
+            y: canvas.height * 0.385,
+            width: bodyWidth,
+            height: bodyHeight,
+            canvasHeight: canvas.height
+        )
+        drawPhoneFrame(in: bodyRect, screenshot: screenshot)
     case .iPad13:
         let bodyWidth = canvas.width * 0.42
         let bodyHeight = bodyWidth * 1.34
         let bodyRect = rectFromTop(
             x: canvas.width - bodyWidth - canvas.width * 0.08,
             y: canvas.height * 0.23,
+            width: bodyWidth,
+            height: bodyHeight,
+            canvasHeight: canvas.height
+        )
+        drawIPadFrame(in: bodyRect, screenshot: screenshot)
+    case .playTablet16x9:
+        let bodyHeight = canvas.height * 0.84
+        let bodyWidth = bodyHeight / 1.38
+        let bodyRect = rectFromTop(
+            x: canvas.width - bodyWidth - canvas.width * 0.09,
+            y: canvas.height * 0.08,
             width: bodyWidth,
             height: bodyHeight,
             canvasHeight: canvas.height
@@ -739,7 +778,37 @@ func renderShot(target: RenderTarget, shot: MarketingShot, copy: LocalizedCopy, 
     }
 
     NSGraphicsContext.restoreGraphicsState()
-    return rep.representation(using: .png, properties: [:])!
+
+    guard let srcCG = rep.cgImage else {
+        fatalError("Failed to get CGImage from bitmap rep")
+    }
+    let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    guard let rgbCtx = CGContext(
+        data: nil,
+        width: target.width,
+        height: target.height,
+        bitsPerComponent: 8,
+        bytesPerRow: target.width * 4,
+        space: colorSpace,
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    ) else {
+        fatalError("Failed to create opaque RGB CGContext")
+    }
+    rgbCtx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+    rgbCtx.fill(CGRect(x: 0, y: 0, width: target.width, height: target.height))
+    rgbCtx.draw(srcCG, in: CGRect(x: 0, y: 0, width: target.width, height: target.height))
+    guard let opaqueCG = rgbCtx.makeImage() else {
+        fatalError("Failed to make opaque CGImage")
+    }
+    let outData = NSMutableData()
+    guard let dest = CGImageDestinationCreateWithData(outData, UTType.png.identifier as CFString, 1, nil) else {
+        fatalError("Failed to create CGImageDestination")
+    }
+    CGImageDestinationAddImage(dest, opaqueCG, nil)
+    guard CGImageDestinationFinalize(dest) else {
+        fatalError("Failed to finalize PNG data")
+    }
+    return outData as Data
 }
 
 func contactSheet(imageURLs: [URL], outputURL: URL, columns: Int, tileSize: CGSize, background: NSColor) throws {
@@ -785,13 +854,16 @@ func contactSheet(imageURLs: [URL], outputURL: URL, columns: Int, tileSize: CGSi
 
 var sourceCache: [String: NSImage] = [:]
 
-func sourceImage(named name: String) -> NSImage {
-    if let image = sourceCache[name] { return image }
-    let url = sourcesDir.appendingPathComponent(name)
+func sourceImage(named name: String, locale: String) -> NSImage {
+    let cacheKey = "\(locale)/\(name)"
+    if let image = sourceCache[cacheKey] { return image }
+    let localizedURL = sourcesDir.appendingPathComponent(locale).appendingPathComponent(name)
+    let fallbackURL = sourcesDir.appendingPathComponent(name)
+    let url = fm.fileExists(atPath: localizedURL.path) ? localizedURL : fallbackURL
     guard let image = NSImage(contentsOf: url) else {
         fatalError("Missing source screenshot: \(url.path)")
     }
-    sourceCache[name] = image
+    sourceCache[cacheKey] = image
     return image
 }
 
@@ -807,7 +879,7 @@ for locale in ["en", "ko"] {
 
         let shots: [MarketingShot]
         switch target.family {
-        case .iPhone65, .iPad13:
+        case .iPhone65, .playPhone9x16, .iPad13, .playTablet16x9:
             shots = phoneShots
         case .watch:
             shots = watchShots
@@ -815,7 +887,7 @@ for locale in ["en", "ko"] {
 
         for (index, shot) in shots.enumerated() {
             let copy = locale == "ko" ? shot.ko : shot.en
-            let screenshot = sourceImage(named: shot.sourceName)
+            let screenshot = sourceImage(named: shot.sourceName, locale: locale)
             let data = renderShot(target: target, shot: shot, copy: copy, screenshot: screenshot, index: index)
             let fileURL = targetDir.appendingPathComponent(sluggedFileName(index: index, slug: shot.slug))
             try data.write(to: fileURL)
@@ -844,4 +916,27 @@ for (locale, folder, columns, tileSize) in previewTargets {
     let previewURL = previewDir.appendingPathComponent("\(locale)-\(folder)-contact-sheet.png")
     try contactSheet(imageURLs: imageURLs, outputURL: previewURL, columns: columns, tileSize: tileSize, background: color(0x080808))
     print("Wrote \(previewURL.path)")
+}
+
+let playMappings: [(src: URL, dst: URL)] = [
+    (outputDir.appendingPathComponent("en/play-phone-9_16"), playAssetsDir.appendingPathComponent("phone-en")),
+    (outputDir.appendingPathComponent("ko/play-phone-9_16"), playAssetsDir.appendingPathComponent("phone-ko")),
+    (outputDir.appendingPathComponent("en/play-tablet-16_9"), playAssetsDir.appendingPathComponent("tablet-en")),
+    (outputDir.appendingPathComponent("ko/play-tablet-16_9"), playAssetsDir.appendingPathComponent("tablet-ko"))
+]
+
+for mapping in playMappings {
+    try ensureDirectory(mapping.dst)
+    let existing = try fm.contentsOfDirectory(at: mapping.dst, includingPropertiesForKeys: nil)
+    for item in existing where item.pathExtension.lowercased() == "png" {
+        try? fm.removeItem(at: item)
+    }
+    let files = try fm.contentsOfDirectory(at: mapping.src, includingPropertiesForKeys: nil)
+        .filter { $0.pathExtension.lowercased() == "png" }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    for file in files {
+        let dest = mapping.dst.appendingPathComponent(file.lastPathComponent)
+        try fm.copyItem(at: file, to: dest)
+    }
+    print("Copied \(files.count) files to \(mapping.dst.path)")
 }

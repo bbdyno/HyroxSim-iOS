@@ -39,7 +39,7 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
             )
 
             Text("\(model.lapCount)")
-                .font(.system(size: 60, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.heroTimerFont(size: 58))
                 .foregroundStyle(model.isLapCounterAvailable ? .white : .white.opacity(0.35))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -115,11 +115,12 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
         let deltaColor = WatchTheme.deltaColor(isOverGoal: model.isOverTotalGoal)
         return HStack(spacing: 6) {
             Text("TOTAL")
-                .font(.system(size: 9, weight: .black, design: .rounded))
+                .font(.system(size: 9, weight: .bold))
+                .tracking(0.3)
                 .foregroundStyle(WatchTheme.textSecondary)
 
             Text(model.totalDeltaText)
-                .font(.system(size: 18, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.metricFont(size: 17, weight: .semibold))
                 .foregroundStyle(deltaColor)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)

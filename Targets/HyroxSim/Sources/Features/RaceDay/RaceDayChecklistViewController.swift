@@ -259,7 +259,7 @@ private final class RaceDayChecklistHeaderView: UITableViewHeaderFooterView {
         background.backgroundColor = DesignTokens.Color.background
         backgroundView = background
 
-        titleLabel.font = .systemFont(ofSize: 12, weight: .black)
+        titleLabel.font = .systemFont(ofSize: 12, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.accent
 
         progressLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .bold)

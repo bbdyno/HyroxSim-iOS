@@ -375,7 +375,7 @@ final class WorkoutSummaryViewController: UIViewController {
 
         let titleLabel = makeLabel(
             card.title.uppercased(),
-            font: .systemFont(ofSize: 12, weight: .black),
+            font: .systemFont(ofSize: 12, weight: .bold),
             color: DesignTokens.Color.accent
         )
         stack.addArrangedSubview(titleLabel)
@@ -435,7 +435,7 @@ final class WorkoutSummaryViewController: UIViewController {
 
         let deltaLabel = makeLabel(
             row.deltaText,
-            font: .monospacedDigitSystemFont(ofSize: 14, weight: .black),
+            font: DesignTokens.Font.number(14, weight: .bold),
             color: accentColor(for: row.accent)
         )
         deltaLabel.textAlignment = .right
@@ -516,7 +516,7 @@ final class WorkoutSummaryViewController: UIViewController {
         stack.addArrangedSubview(
             makeLabel(
                 HyroxSimStrings.Localizable.Summary.Zones.title.uppercased(),
-                font: .systemFont(ofSize: 11, weight: .black),
+                font: .systemFont(ofSize: 11, weight: .bold),
                 color: DesignTokens.Color.accent
             )
         )
@@ -620,7 +620,7 @@ final class WorkoutSummaryViewController: UIViewController {
                 let caption = UILabel()
                 caption.font = .systemFont(ofSize: 10, weight: .bold)
                 caption.textColor = DesignTokens.Color.textSecondary
-                caption.setTracked("\(ahead) OF \(judged.count) SEGMENTS AHEAD OF GOAL", kern: 1)
+                caption.setTracked("\(ahead) OF \(judged.count) SEGMENTS AHEAD OF GOAL", kern: 0.7)
                 stack.setCustomSpacing(8, after: strip)
                 stack.addArrangedSubview(caption)
             }
@@ -983,7 +983,7 @@ final class WorkoutSummaryViewController: UIViewController {
 
         let label = UILabel()
         label.text = text
-        label.font = .systemFont(ofSize: 10, weight: .black)
+        label.font = .systemFont(ofSize: 10, weight: .bold)
         label.textColor = .black
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false

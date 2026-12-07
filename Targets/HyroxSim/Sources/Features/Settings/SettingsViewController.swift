@@ -329,9 +329,9 @@ final class SettingsViewController: UIViewController {
     private func makeSectionHeader(_ title: String) -> UIView {
         let container = UIView()
         let label = UILabel()
-        label.font = DesignTokens.Font.wide(10.5, weight: .heavy)
+        label.font = DesignTokens.Font.wide(10.5, weight: .bold)
         label.textColor = DesignTokens.Color.textSecondary
-        label.setTracked(title.uppercased(), kern: 1.3)
+        label.setTracked(title.uppercased(), kern: 0.7)
         label.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(label)
         NSLayoutConstraint.activate([
@@ -680,7 +680,7 @@ final class SettingsViewController: UIViewController {
 
             let badgeLabel = UILabel()
             badgeLabel.text = spec.badge
-            badgeLabel.font = DesignTokens.Font.wide(8.5, weight: .heavy)
+            badgeLabel.font = DesignTokens.Font.wide(8.5, weight: .bold)
             badgeLabel.textAlignment = .center
 
             let stack = UIStackView(arrangedSubviews: [imageView, titleLabel, badgeLabel])

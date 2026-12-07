@@ -30,6 +30,16 @@ enum WatchTheme {
     static let textSecondary = Color(red: 0.62, green: 0.65, blue: 0.72)
     static let textTertiary = Color(red: 0.44, green: 0.47, blue: 0.54)
 
+    // MARK: - Typography
+
+    static func heroTimerFont(size: CGFloat) -> Font {
+        .system(size: size, weight: .bold).width(.condensed).monospacedDigit()
+    }
+
+    static func metricFont(size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+    }
+
     // MARK: - Helpers
 
     static func phaseColor(for accent: WorkoutDisplayAccent) -> Color {
@@ -139,8 +149,8 @@ struct WatchFrostedPill: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: fontSize, weight: .black, design: .rounded))
-            .tracking(0.4)
+            .font(.system(size: fontSize, weight: .bold))
+            .tracking(0.3)
             .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, horizontalPadding)

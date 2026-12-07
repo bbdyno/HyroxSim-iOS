@@ -70,10 +70,10 @@ final class SlideActionControl: UIControl {
         accessibilityTraits.insert(.button)
         accessibilityLabel = title
 
-        trackView.backgroundColor = UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
+        trackView.backgroundColor = DesignTokens.Color.surfaceElevated
         trackView.layer.cornerCurve = .continuous
-        trackView.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
-        trackView.layer.borderWidth = 0.5
+        trackView.layer.borderColor = DesignTokens.Color.borderStrong.cgColor
+        trackView.layer.borderWidth = 1
         trackView.clipsToBounds = true
         trackView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(trackView)
@@ -85,7 +85,7 @@ final class SlideActionControl: UIControl {
         trackView.addSubview(fillView)
 
         titleLabel.text = title
-        titleLabel.font = DesignTokens.Font.wide(13, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(13, weight: .bold)
         titleLabel.textColor = UIColor.white.withAlphaComponent(0.92)
         titleLabel.textAlignment = .center
         titleLabel.translatesAutoresizingMaskIntoConstraints = false

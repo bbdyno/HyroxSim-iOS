@@ -124,7 +124,9 @@ final class AddStationSheetViewController: UIViewController {
             btn.setTitle("  \(kind.displayName)", for: .normal)
             btn.contentHorizontalAlignment = .leading
             btn.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
-            btn.layer.cornerRadius = 0
+            btn.layer.cornerRadius = 12
+            btn.layer.cornerCurve = .continuous
+            btn.clipsToBounds = true
             btn.heightAnchor.constraint(equalToConstant: 36).isActive = true
             btn.tag = stationKinds.firstIndex(of: kind) ?? 0
             btn.addTarget(self, action: #selector(kindSelected(_:)), for: .touchUpInside)
@@ -179,10 +181,12 @@ final class AddStationSheetViewController: UIViewController {
 
         // Save
         saveButton.setTitle(mode.isEdit ? "Save Changes" : "Add to Workout", for: .normal)
-        saveButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .heavy)
+        saveButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .bold)
         saveButton.setTitleColor(.black, for: .normal)
         saveButton.backgroundColor = DesignTokens.Color.accent
-        saveButton.layer.cornerRadius = 0
+        saveButton.layer.cornerRadius = 22
+        saveButton.layer.cornerCurve = .continuous
+        saveButton.clipsToBounds = true
         saveButton.accessibilityIdentifier = "stationEditor.saveButton"
         saveButton.addTarget(self, action: #selector(saveTapped), for: .touchUpInside)
     }

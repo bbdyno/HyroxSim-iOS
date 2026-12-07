@@ -341,9 +341,9 @@ final class HomeViewController: UIViewController {
         goalValueLabel.attributedText = NSAttributedString(
             string: goalText,
             attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: 56, weight: .heavy),
+                .font: DesignTokens.Font.athleticNumber(56, weight: .bold),
                 .foregroundColor: DesignTokens.Color.textPrimary,
-                .kern: -1.2
+                .kern: -0.6
             ]
         )
         let blocks = preset?.planBlocks ?? []
@@ -414,7 +414,7 @@ final class HomeViewController: UIViewController {
         captionRow.axis = .horizontal
         captionRow.alignment = .center
 
-        goalValueLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 56, weight: .heavy)
+        goalValueLabel.font = DesignTokens.Font.athleticNumber(56, weight: .bold)
         goalValueLabel.textColor = DesignTokens.Color.textPrimary
         goalValueLabel.adjustsFontSizeToFitWidth = true
         goalValueLabel.minimumScaleFactor = 0.55
@@ -510,7 +510,7 @@ final class HomeViewController: UIViewController {
         let sectionLabel = UILabel()
         sectionLabel.font = .systemFont(ofSize: 10, weight: .bold)
         sectionLabel.textColor = DesignTokens.Color.textSecondary
-        sectionLabel.setTracked(HyroxSimStrings.Localizable.Home.Bento.section.uppercased(), kern: 1.5)
+        sectionLabel.setTracked(HyroxSimStrings.Localizable.Home.Bento.section.uppercased(), kern: 0.8)
         container.addArrangedSubview(sectionLabel)
 
         levelTile.configure(
@@ -676,7 +676,7 @@ final class HomeViewController: UIViewController {
         let label = UILabel()
         label.font = .systemFont(ofSize: 10, weight: .bold)
         label.textColor = DesignTokens.Color.textSecondary
-        label.setTracked(text, kern: 1.5)
+        label.setTracked(text, kern: 0.8)
         return label
     }
 
@@ -851,7 +851,7 @@ final class HomeViewController: UIViewController {
         let label = UILabel()
         label.font = .systemFont(ofSize: 10, weight: .bold)
         label.textColor = DesignTokens.Color.textSecondary
-        label.setTracked(text.uppercased(), kern: 1.5)
+        label.setTracked(text.uppercased(), kern: 0.8)
         label.translatesAutoresizingMaskIntoConstraints = false
 
         let container = UIView()

@@ -108,7 +108,7 @@ final class RaceDayHubViewController: UIViewController {
 
         let titleLabel = UILabel()
         titleLabel.text = context.title.uppercased()
-        titleLabel.font = .systemFont(ofSize: 22, weight: .black)
+        titleLabel.font = .systemFont(ofSize: 22, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.accent
         titleLabel.numberOfLines = 2
 
@@ -137,7 +137,7 @@ final class RaceDayHubViewController: UIViewController {
         }
 
         let goalLabel = UILabel()
-        goalLabel.font = .monospacedDigitSystemFont(ofSize: 20, weight: .black)
+        goalLabel.font = DesignTokens.Font.number(20, weight: .bold)
         goalLabel.textColor = DesignTokens.Color.textPrimary
         goalLabel.textAlignment = .right
         if let goal = context.goalSeconds {

@@ -178,9 +178,9 @@ final class RaceResultEditorViewController: UIViewController, UITextFieldDelegat
 
     private func addSection(_ title: String) {
         let label = UILabel()
-        label.font = DesignTokens.Font.wide(11, weight: .heavy)
+        label.font = DesignTokens.Font.wide(11, weight: .bold)
         label.textColor = DesignTokens.Color.accent
-        label.setTracked(title.uppercased(), kern: 1.6)
+        label.setTracked(title.uppercased(), kern: 0.8)
         stack.setCustomSpacing(24, after: stack.arrangedSubviews.last ?? label)
         stack.addArrangedSubview(label)
         stack.setCustomSpacing(6, after: label)

@@ -103,10 +103,12 @@ final class WorkoutGoalSetupViewController: UIViewController {
         footerContainer.addSubview(separator)
 
         startButton.setTitle(confirmButtonTitle, for: .normal)
-        startButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .heavy)
+        startButton.titleLabel?.font = DesignTokens.Font.wide(15, weight: .bold)
         startButton.setTitleColor(.black, for: .normal)
         startButton.backgroundColor = DesignTokens.Color.accent
-        startButton.layer.cornerRadius = 0
+        startButton.layer.cornerRadius = 24
+        startButton.layer.cornerCurve = .continuous
+        startButton.clipsToBounds = true
         startButton.translatesAutoresizingMaskIntoConstraints = false
         startButton.addTarget(self, action: #selector(startTapped), for: .touchUpInside)
         footerContainer.addSubview(startButton)
@@ -225,7 +227,9 @@ final class WorkoutGoalSetupViewController: UIViewController {
         field.textAlignment = .center
         field.textColor = .white
         field.backgroundColor = DesignTokens.Color.surface
-        field.layer.cornerRadius = 0
+        field.layer.cornerRadius = 12
+        field.layer.cornerCurve = .continuous
+        field.clipsToBounds = true
         field.heightAnchor.constraint(equalToConstant: 42).isActive = true
         field.widthAnchor.constraint(equalToConstant: 88).isActive = true
         field.inputAccessoryView = doneToolbar

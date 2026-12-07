@@ -7,8 +7,8 @@
 
 import ProjectDescription
 
-let appVersion = "2.1.0"
-let appBuildNumber = "2026.12.07.1"
+let appVersion = "2.1.1"
+let appBuildNumber = "2026.12.08.1"
 
 let signingSettings: SettingsDictionary = [
     "SWIFT_VERSION": "5.9",

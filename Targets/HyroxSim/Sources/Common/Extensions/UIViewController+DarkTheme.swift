@@ -57,7 +57,9 @@ extension UITextField {
         backgroundColor = DesignTokens.Color.surface
         textColor = .white
         borderStyle = .none
-        layer.cornerRadius = 0
+        layer.cornerRadius = 12
+        layer.cornerCurve = .continuous
+        clipsToBounds = true
         let padding = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 0))
         leftView = padding
         leftViewMode = .always

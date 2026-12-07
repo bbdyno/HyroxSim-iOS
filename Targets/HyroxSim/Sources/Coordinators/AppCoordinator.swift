@@ -104,7 +104,7 @@ public final class AppCoordinator {
         navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navAppearance.largeTitleTextAttributes = [
             .foregroundColor: UIColor.white,
-            .font: UIFont.systemFont(ofSize: 34, weight: .black)
+            .font: UIFont.systemFont(ofSize: 32, weight: .bold)
         ]
         navAppearance.buttonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
         navAppearance.doneButtonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
@@ -764,6 +764,18 @@ public final class AppCoordinator {
         if arguments.contains("-ShowSettings") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 self?.tabBarController.selectedIndex = 3
+            }
+        }
+        if arguments.contains("-ShowArena") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.tabBarController.selectedIndex = 1
+            }
+        }
+        if arguments.contains("-ShowArenaTaipei") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self else { return }
+                self.tabBarController.selectedIndex = 1
+                self.arenaViewController?.selectVenue(id: "taipei-tainex")
             }
         }
         if arguments.contains("-ShowGoalSetup") {

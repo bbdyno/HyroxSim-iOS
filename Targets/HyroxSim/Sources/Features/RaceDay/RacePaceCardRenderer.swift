@@ -75,7 +75,7 @@ enum RacePaceCardRenderer {
 
         draw(
             card.title.uppercased(),
-            font: .systemFont(ofSize: 46, weight: .black),
+            font: .systemFont(ofSize: 46, weight: .bold),
             color: Palette.accent,
             in: CGRect(x: Metrics.margin, y: y, width: contentWidth, height: 58)
         )
@@ -94,7 +94,7 @@ enum RacePaceCardRenderer {
         if let total = card.totalGoalSeconds {
             draw(
                 DurationFormatter.hms(total),
-                font: .monospacedDigitSystemFont(ofSize: 76, weight: .black),
+                font: DesignTokens.Font.athleticNumber(76, weight: .bold),
                 color: Palette.primary,
                 in: CGRect(x: Metrics.margin, y: y + 4, width: contentWidth, height: 88)
             )
@@ -118,7 +118,7 @@ enum RacePaceCardRenderer {
     }
 
     private static func drawColumnHeaders(at y: CGFloat, width: CGFloat) {
-        let font = UIFont.systemFont(ofSize: 20, weight: .black)
+        let font = UIFont.systemFont(ofSize: 20, weight: .bold)
         draw(
             RaceDayLocalization.PaceCard.columnSegment,
             font: font,
@@ -184,7 +184,7 @@ enum RacePaceCardRenderer {
             if let cumulative = row.cumulativeSeconds {
                 draw(
                     DurationFormatter.hms(cumulative),
-                    font: .monospacedDigitSystemFont(ofSize: 38, weight: .black),
+                    font: DesignTokens.Font.athleticNumber(38, weight: .bold),
                     color: Palette.primary,
                     alignment: .right,
                     in: CGRect(x: width - Metrics.margin - 200, y: y + 10, width: 200, height: 44)
@@ -220,7 +220,7 @@ enum RacePaceCardRenderer {
 
         draw(
             "HYROX SIM",
-            font: .systemFont(ofSize: 20, weight: .black),
+            font: .systemFont(ofSize: 20, weight: .bold),
             color: Palette.accent,
             in: CGRect(x: Metrics.margin, y: y, width: contentWidth, height: 26)
         )

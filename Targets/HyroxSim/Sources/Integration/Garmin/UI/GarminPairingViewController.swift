@@ -38,7 +38,7 @@ public final class GarminPairingViewController: UIViewController {
 
     private func configureLayout() {
         titleLabel.text = HyroxSimStrings.Localizable.Garmin.Pairing.header
-        titleLabel.font = DesignTokens.Font.wide(22, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(22, weight: .bold)
         titleLabel.textColor = .label
         titleLabel.textAlignment = .center
 
@@ -50,12 +50,11 @@ public final class GarminPairingViewController: UIViewController {
         var buttonConfig = UIButton.Configuration.filled()
         buttonConfig.attributedTitle = AttributedString(
             HyroxSimStrings.Localizable.Garmin.Pairing.button,
-            attributes: AttributeContainer([.font: DesignTokens.Font.wide(15, weight: .heavy)])
+            attributes: AttributeContainer([.font: DesignTokens.Font.wide(15, weight: .bold)])
         )
         buttonConfig.baseBackgroundColor = DesignTokens.Color.accent
         buttonConfig.baseForegroundColor = .black
-        buttonConfig.cornerStyle = .fixed
-        buttonConfig.background.cornerRadius = 0
+        buttonConfig.cornerStyle = .capsule
         buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         pairButton.configuration = buttonConfig
         pairButton.addTarget(self, action: #selector(pairTapped), for: .touchUpInside)

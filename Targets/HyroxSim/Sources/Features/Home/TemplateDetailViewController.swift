@@ -125,7 +125,7 @@ final class TemplateDetailViewController: UIViewController {
         startButton.setAttributedTitle(NSAttributedString(
             string: HyroxSimStrings.Localizable.Button.startWorkout,
             attributes: [
-                .font: UIFont.systemFont(ofSize: 16, weight: .heavy),
+                .font: UIFont.systemFont(ofSize: 16, weight: .bold),
                 .foregroundColor: UIColor.black
             ]
         ), for: .normal)
@@ -160,7 +160,7 @@ final class TemplateDetailViewController: UIViewController {
         let stations = template.segments.filter { $0.type == .station }.count
         let runDist = template.segments.filter { $0.type == .run }.compactMap(\.distanceMeters).reduce(0, +)
         let mins = Int(template.estimatedDurationSeconds / 60)
-        metaLabel.setTracked("\(stations) STATIONS  ·  \(DistanceFormatter.short(runDist).uppercased()) RUN  ·  ~\(mins) MIN", kern: 1.2)
+        metaLabel.setTracked("\(stations) STATIONS  ·  \(DistanceFormatter.short(runDist).uppercased()) RUN  ·  ~\(mins) MIN", kern: 0.7)
         goalValueLabel.text = DurationFormatter.hms(template.estimatedDurationSeconds)
         goalHintLabel.text = HyroxSimStrings.Localizable.Button.editSegmentTargets
 
@@ -173,7 +173,7 @@ final class TemplateDetailViewController: UIViewController {
     }
 
     private func buildContent() {
-        titleLabel.font = DesignTokens.Font.wide(24, weight: .heavy)
+        titleLabel.font = DesignTokens.Font.wide(24, weight: .bold)
         titleLabel.textColor = .white
         titleLabel.numberOfLines = 2
         titleLabel.adjustsFontSizeToFitWidth = true
@@ -203,7 +203,7 @@ final class TemplateDetailViewController: UIViewController {
         let titleLabel = UILabel()
         titleLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.roxZoneAccent
-        titleLabel.setTracked("ROX ZONE", kern: 1.5)
+        titleLabel.setTracked("ROX ZONE", kern: 0.8)
 
         roxSubtitleLabel.font = .systemFont(ofSize: 12, weight: .medium)
         roxSubtitleLabel.textColor = DesignTokens.Color.textSecondary
@@ -237,7 +237,7 @@ final class TemplateDetailViewController: UIViewController {
         let courseLabel = UILabel()
         courseLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         courseLabel.textColor = DesignTokens.Color.textSecondary
-        courseLabel.setTracked("SEGMENTS", kern: 1.5)
+        courseLabel.setTracked("SEGMENTS", kern: 0.8)
         contentStack.addArrangedSubview(courseLabel)
         addSpacer(10)
 
@@ -373,7 +373,7 @@ final class TemplateDetailViewController: UIViewController {
         let titleLabel = UILabel()
         titleLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textSecondary
-        titleLabel.setTracked("GOAL", kern: 1.5)
+        titleLabel.setTracked("GOAL", kern: 0.8)
 
         goalValueLabel.font = DesignTokens.Font.number(24)
         goalValueLabel.textColor = .white
@@ -432,7 +432,7 @@ final class TemplateDetailViewController: UIViewController {
             badge.heightAnchor.constraint(equalToConstant: 20).isActive = true
             let lbl = UILabel()
             lbl.text = num
-            lbl.font = DesignTokens.Font.number(10, weight: .black)
+            lbl.font = DesignTokens.Font.number(10, weight: .bold)
             lbl.textColor = color
             lbl.textAlignment = .center
             lbl.translatesAutoresizingMaskIntoConstraints = false

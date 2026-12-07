@@ -5,6 +5,7 @@
 //  Created by bbdyno on 4/7/26.
 //
 
+import CoreText
 import UIKit
 
 /// App-wide design tokens.
@@ -78,27 +79,42 @@ public enum DesignTokens {
     }
 
     public enum Font {
-        public static let largeNumber = UIFont.monospacedDigitSystemFont(ofSize: 48, weight: .bold)
-        public static let mediumNumber = UIFont.monospacedDigitSystemFont(ofSize: 28, weight: .semibold)
-        public static let smallNumber = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .medium)
+        public static let largeNumber = athleticNumber(48, weight: .bold, condensed: true)
+        public static let mediumNumber = athleticNumber(28, weight: .semibold, condensed: true)
+        public static let smallNumber = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .semibold)
         public static let label = UIFont.systemFont(ofSize: 11, weight: .bold)
         public static let headline = UIFont.systemFont(ofSize: 18, weight: .bold)
-        public static let title = UIFont.systemFont(ofSize: 34, weight: .black)
+        public static let title = UIFont.systemFont(ofSize: 32, weight: .bold)
 
-        /// Expanded-width system font for headings and tracked captions.
+        /// Tall, upright, native Apple Workout-style condensed tabular numerals.
+        public static func athleticNumber(_ size: CGFloat, weight: UIFont.Weight = .bold, condensed: Bool = true) -> UIFont {
+            let base = UIFont.systemFont(ofSize: size, weight: weight, width: condensed ? .condensed : .standard)
+            let desc = base.fontDescriptor.addingAttributes([
+                .featureSettings: [[
+                    UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+                    UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector
+                ]]
+            ])
+            return UIFont(descriptor: desc, size: size)
+        }
+
+        /// Standard-width system font for headings and tracked captions (never horizontally stretched).
         public static func wide(_ size: CGFloat, weight: UIFont.Weight = .bold) -> UIFont {
-            .systemFont(ofSize: size, weight: weight, width: .expanded)
+            let normalizedWeight: UIFont.Weight = (weight == .black || weight == .heavy) ? .bold : weight
+            return .systemFont(ofSize: size, weight: normalizedWeight)
         }
 
-        /// 운동 중 화면의 주인공 숫자: 기울어진 가장 굵은 숫자.
+        /// Tall, upright condensed athletic timer digits for active workout hero clocks.
         public static func bigNumber(_ size: CGFloat) -> UIFont {
-            let base = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .black)
-            guard let descriptor = base.fontDescriptor.withSymbolicTraits([.traitItalic, .traitBold]) else { return base }
-            return UIFont(descriptor: descriptor, size: size)
+            athleticNumber(size, weight: .bold, condensed: true)
         }
 
-        public static func number(_ size: CGFloat, weight: UIFont.Weight = .heavy) -> UIFont {
-            .monospacedDigitSystemFont(ofSize: size, weight: weight)
+        public static func number(_ size: CGFloat, weight: UIFont.Weight = .bold) -> UIFont {
+            let normalizedWeight: UIFont.Weight = (weight == .black || weight == .heavy) ? .bold : weight
+            if size >= 26 {
+                return athleticNumber(size, weight: normalizedWeight, condensed: true)
+            }
+            return .monospacedDigitSystemFont(ofSize: size, weight: normalizedWeight)
         }
     }
 }

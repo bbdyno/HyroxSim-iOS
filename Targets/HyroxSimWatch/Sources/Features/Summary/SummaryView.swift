@@ -54,7 +54,7 @@ struct SummaryView: View {
                         onDone()
                     } label: {
                         Text("Done")
-                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -100,7 +100,7 @@ struct SummaryView: View {
             }
 
             Text(DurationFormatter.hms(workout.totalDuration))
-                .font(.system(size: 32, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.heroTimerFont(size: 34))
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
@@ -159,12 +159,13 @@ struct SummaryView: View {
                     .fill(color)
                     .frame(width: 5, height: 5)
                 Text(label)
-                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(0.3)
                     .foregroundStyle(color)
             }
 
             Text(WatchTheme.compactDuration(duration))
-                .font(.system(size: 12, weight: .black, design: .rounded).monospacedDigit())
+                .font(WatchTheme.metricFont(size: 12, weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -209,13 +210,14 @@ struct SummaryView: View {
     private func heartMetric(label: String, value: String) -> some View {
         HStack(spacing: 4) {
             Text(label)
-                .font(.system(size: 9, weight: .black, design: .rounded))
+                .font(.system(size: 9, weight: .bold))
+                .tracking(0.3)
                 .foregroundStyle(WatchTheme.textSecondary)
             Image(systemName: "heart.fill")
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(WatchTheme.coralAmber)
             Text(value)
-                .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
+                .font(WatchTheme.metricFont(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity)

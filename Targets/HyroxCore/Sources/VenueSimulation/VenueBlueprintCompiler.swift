@@ -533,10 +533,14 @@ public enum VenueBlueprintCompiler {
             )
         }
 
+        let hallWidth = max(record.hallWidthMeters, 60)
+        let hallDepth = max(record.hallDepthMeters, 40)
         let baseFloorplan = compileFloorplan(
             topology: record.topology,
             venueId: record.id,
-            zoneLabels: record.zoneLabels
+            zoneLabels: record.zoneLabels,
+            hallWidthMeters: hallWidth,
+            hallDepthMeters: hallDepth
         )
         let floorplan = finalizeEstimatedFloorplan(
             baseFloorplan,
@@ -554,8 +558,8 @@ public enum VenueBlueprintCompiler {
             region: record.region,
             archetype: resolvedArchetype,
             topology: record.topology,
-            hallWidthMeters: max(record.hallWidthMeters, 60),
-            hallDepthMeters: max(record.hallDepthMeters, 40),
+            hallWidthMeters: hallWidth,
+            hallDepthMeters: hallDepth,
             trackLengthMeters: safeTrack,
             run1Laps: run1Laps,
             standardRunLaps: standardRunLaps,
@@ -871,35 +875,133 @@ public enum VenueBlueprintCompiler {
     private static func compileFloorplan(
         topology: VenueTopology,
         venueId: String,
-        zoneLabels: [String]
+        zoneLabels: [String],
+        hallWidthMeters: Int,
+        hallDepthMeters: Int
     ) -> CompiledFloorplan {
+        let rawPlan: CompiledFloorplan
         switch topology {
         case .ovalStadium:
-            return buildOvalStadium(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildOvalStadium(venueId: venueId, zoneLabels: zoneLabels)
         case .domeAnnexHybrid:
-            return buildDomeAnnexHybrid(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildDomeAnnexHybrid(venueId: venueId, zoneLabels: zoneLabels)
         case .singleLapBoulevard:
-            return buildSingleLapBoulevard(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildSingleLapBoulevard(venueId: venueId, zoneLabels: zoneLabels)
         case .compactVault4Lap:
-            return buildCompactVault4Lap(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildCompactVault4Lap(venueId: venueId, zoneLabels: zoneLabels)
         case .curvedHangarApron:
-            return buildCurvedHangarApron(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildCurvedHangarApron(venueId: venueId, zoneLabels: zoneLabels)
         case .cruciformNave:
-            return buildCruciformNave(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildCruciformNave(venueId: venueId, zoneLabels: zoneLabels)
         case .narrowPier:
-            return buildNarrowPier(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildNarrowPier(venueId: venueId, zoneLabels: zoneLabels)
         case .waterfrontFan:
-            return buildWaterfrontFan(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildWaterfrontFan(venueId: venueId, zoneLabels: zoneLabels)
         case .chicaneMultiHall:
-            return buildChicaneMultiHall(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildChicaneMultiHall(venueId: venueId, zoneLabels: zoneLabels)
         case .skyDomeSplit:
-            return buildSkyDomeSplit(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildSkyDomeSplit(venueId: venueId, zoneLabels: zoneLabels)
         case .columnedSteppedHall:
-            return buildColumnedSteppedHall(venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildColumnedSteppedHall(venueId: venueId, zoneLabels: zoneLabels)
         case .multiHallTruss:
             let variant = Int(stableHash(venueId) % 3)
-            return buildMultiHallTruss(variant: variant, venueId: venueId, zoneLabels: zoneLabels)
+            rawPlan = buildMultiHallTruss(variant: variant, venueId: venueId, zoneLabels: zoneLabels)
         }
+
+        let scale = aspectScale(
+            for: topology,
+            hallWidthMeters: hallWidthMeters,
+            hallDepthMeters: hallDepthMeters
+        )
+        return applyAspectScale(rawPlan, scaleX: scale.x, scaleY: scale.y)
+    }
+
+    private static func aspectScale(
+        for topology: VenueTopology,
+        hallWidthMeters: Int,
+        hallDepthMeters: Int
+    ) -> (x: Double, y: Double) {
+        let aspect = Double(max(hallWidthMeters, 60)) / Double(max(hallDepthMeters, 40))
+        switch topology {
+        case .multiHallTruss, .skyDomeSplit, .columnedSteppedHall, .chicaneMultiHall,
+             .singleLapBoulevard, .compactVault4Lap, .waterfrontFan:
+            if aspect > 1.85 {
+                let scaleY = min(1.0, max(0.76, 1.85 / aspect))
+                return (1.0, scaleY)
+            } else if aspect < 1.55 {
+                let scaleX = min(1.0, max(0.78, aspect / 1.55))
+                return (scaleX, 1.0)
+            }
+            return (1.0, 1.0)
+        case .ovalStadium, .domeAnnexHybrid, .cruciformNave, .curvedHangarApron, .narrowPier:
+            return (1.0, 1.0)
+        }
+    }
+
+    private static func scalePoint(_ p: VenuePoint, scaleX: Double, scaleY: Double) -> VenuePoint {
+        VenuePoint(
+            x: 0.5 + (p.x - 0.5) * scaleX,
+            y: 0.5 + (p.y - 0.5) * scaleY
+        )
+    }
+
+    private static func scaleRect(_ r: VenueRect, scaleX: Double, scaleY: Double) -> VenueRect {
+        VenueRect(
+            x: 0.5 + (r.x - 0.5) * scaleX,
+            y: 0.5 + (r.y - 0.5) * scaleY,
+            width: r.width * scaleX,
+            height: r.height * scaleY
+        )
+    }
+
+    private static func applyAspectScale(
+        _ plan: CompiledFloorplan,
+        scaleX: Double,
+        scaleY: Double
+    ) -> CompiledFloorplan {
+        guard abs(scaleX - 1.0) > 1e-4 || abs(scaleY - 1.0) > 1e-4 else {
+            return plan
+        }
+        return CompiledFloorplan(
+            cornersPerLap: plan.cornersPerLap,
+            hallFootprintPolygon: plan.hallFootprintPolygon.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) },
+            hallZones: plan.hallZones.map {
+                VenueZoneDivision(id: $0.id, label: $0.label, rect: scaleRect($0.rect, scaleX: scaleX, scaleY: scaleY))
+            },
+            outerTrackWaypoints: plan.outerTrackWaypoints.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) },
+            startTunnelPoint: scalePoint(plan.startTunnelPoint, scaleX: scaleX, scaleY: scaleY),
+            inArchPoint: scalePoint(plan.inArchPoint, scaleX: scaleX, scaleY: scaleY),
+            outArchPoint: scalePoint(plan.outArchPoint, scaleX: scaleX, scaleY: scaleY),
+            wallBallInArchPoint: scalePoint(plan.wallBallInArchPoint, scaleX: scaleX, scaleY: scaleY),
+            finishArchPoint: scalePoint(plan.finishArchPoint, scaleX: scaleX, scaleY: scaleY),
+            hydrationPoint: scalePoint(plan.hydrationPoint, scaleX: scaleX, scaleY: scaleY),
+            roxZoneRect: scaleRect(plan.roxZoneRect, scaleX: scaleX, scaleY: scaleY),
+            stationBays: plan.stationBays.map { bay in
+                StationBayLayout(
+                    stationNumber: bay.stationNumber,
+                    kind: bay.kind,
+                    rect: scaleRect(bay.rect, scaleX: scaleX, scaleY: scaleY),
+                    entryPoint: scalePoint(bay.entryPoint, scaleX: scaleX, scaleY: scaleY),
+                    exitPoint: scalePoint(bay.exitPoint, scaleX: scaleX, scaleY: scaleY),
+                    motionStyle: bay.motionStyle,
+                    polygon: bay.polygon.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) },
+                    headingDegrees: bay.headingDegrees,
+                    pathIn: bay.pathIn.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) },
+                    pathOut: bay.pathOut.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) }
+                )
+            },
+            roxZonePolygons: plan.roxZonePolygons.map { $0.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) } },
+            ancillaryZones: plan.ancillaryZones.map {
+                VenueAncillaryZone(
+                    id: $0.id,
+                    kind: $0.kind,
+                    label: $0.label,
+                    polygon: $0.polygon.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) }
+                )
+            },
+            hydrationPoints: plan.hydrationPoints.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) },
+            medicPoints: plan.medicPoints.map { scalePoint($0, scaleX: scaleX, scaleY: scaleY) }
+        )
     }
 
     // MARK: - Estimated Floorplan Finalization (CCW Track + Paths + Ancillary Zones)
@@ -975,13 +1077,15 @@ public enum VenueBlueprintCompiler {
             let exitSpine = spinePoint(for: bay.exitPoint, rox: rox)
             let outSpine = spinePoint(for: plan.outArchPoint, rox: rox)
 
-            let pathIn: [VenuePoint] = isWallBalls
-                ? [inGate, entrySpine, bay.entryPoint]
+            let pathIn: [VenuePoint] = !bay.pathIn.isEmpty
+                ? bay.pathIn
                 : [inGate, inSpine, entrySpine, bay.entryPoint]
 
-            let pathOut: [VenuePoint] = isWallBalls
-                ? [bay.exitPoint, plan.finishArchPoint]
-                : [bay.exitPoint, exitSpine, outSpine, plan.outArchPoint]
+            let pathOut: [VenuePoint] = !bay.pathOut.isEmpty
+                ? bay.pathOut
+                : (isWallBalls
+                    ? [bay.exitPoint, plan.finishArchPoint]
+                    : [bay.exitPoint, exitSpine, outSpine, plan.outArchPoint])
 
             let dx = rox.center.x - bay.rect.center.x
             let dy = rox.center.y - bay.rect.center.y
@@ -1001,10 +1105,18 @@ public enum VenueBlueprintCompiler {
             )
         }
 
-        let finishBoxCenter = VenuePoint(
-            x: min(max(plan.finishArchPoint.x, 0.10), 0.90),
-            y: min(max(plan.finishArchPoint.y - 0.05, 0.12), 0.88)
-        )
+        let finishBoxCenter: VenuePoint
+        if plan.finishArchPoint.y > 0.56 {
+            finishBoxCenter = VenuePoint(
+                x: min(max(plan.finishArchPoint.x, 0.10), 0.90),
+                y: min(max(plan.finishArchPoint.y + 0.055, 0.12), 0.85)
+            )
+        } else {
+            finishBoxCenter = VenuePoint(
+                x: min(max(plan.finishArchPoint.x, 0.10), 0.90),
+                y: min(max(plan.finishArchPoint.y - 0.055, 0.15), 0.85)
+            )
+        }
         let bridgeCenter = VenuePoint(
             x: 0.50,
             y: max(0.11, min(rox.minY - 0.04, 0.16))
@@ -1154,7 +1266,7 @@ public enum VenueBlueprintCompiler {
         }
     }
 
-    // MARK: - 1. Oval Stadium (Side-by-Side Infield + South Finish Bowl)
+    // MARK: - 1. Oval Stadium (Side-by-Side Infield + Same-Straight South Pit-Lane)
 
     private static func buildOvalStadium(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
         let kinds: [StationKind] = [
@@ -1162,14 +1274,14 @@ public enum VenueBlueprintCompiler {
             .rowing, .farmersCarry, .sandbagLunges
         ]
         var bays: [StationBayLayout] = kinds.enumerated().map { idx, kind in
-            let x = 0.21 + Double(idx) * 0.082
+            let x = 0.20 + Double(idx) * 0.068
             return makeBay(
                 idx + 1,
                 kind,
                 x: x,
-                y: 0.28,
-                w: 0.070,
-                h: 0.20,
+                y: 0.36,
+                w: 0.058,
+                h: 0.24,
                 entryOffset: (0.35, 1.0),
                 exitOffset: (0.65, 1.0)
             )
@@ -1178,12 +1290,12 @@ public enum VenueBlueprintCompiler {
             makeBay(
                 8,
                 .wallBalls,
-                x: 0.62,
-                y: 0.63,
-                w: 0.12,
-                h: 0.13,
-                entryOffset: (0.45, 0.0),
-                exitOffset: (0.50, 1.0)
+                x: 0.69,
+                y: 0.36,
+                w: 0.10,
+                h: 0.24,
+                entryOffset: (0.40, 1.0),
+                exitOffset: (0.50, 0.0)
             )
         )
 
@@ -1204,18 +1316,18 @@ public enum VenueBlueprintCompiler {
             hallFootprintPolygon: ellipsePoints(cx: 0.50, cy: 0.50, rx: 0.47, ry: 0.46, count: 24),
             hallZones: zones,
             outerTrackWaypoints: ellipsePoints(cx: 0.50, cy: 0.50, rx: 0.41, ry: 0.39, count: 20, startAngle: 0.0, endAngle: -2.0 * .pi),
-            startTunnelPoint: VenuePoint(x: 0.14, y: 0.58),
-            inArchPoint: VenuePoint(x: 0.25, y: 0.56),
-            outArchPoint: VenuePoint(x: 0.77, y: 0.56),
-            wallBallInArchPoint: VenuePoint(x: 0.66, y: 0.60),
-            finishArchPoint: VenuePoint(x: 0.68, y: 0.80),
-            hydrationPoint: VenuePoint(x: 0.50, y: 0.55),
-            roxZoneRect: VenueRect(x: 0.21, y: 0.50, width: 0.57, height: 0.11),
+            startTunnelPoint: VenuePoint(x: 0.18, y: 0.72),
+            inArchPoint: VenuePoint(x: 0.30, y: 0.78),
+            outArchPoint: VenuePoint(x: 0.70, y: 0.78),
+            wallBallInArchPoint: VenuePoint(x: 0.30, y: 0.78),
+            finishArchPoint: VenuePoint(x: 0.74, y: 0.27),
+            hydrationPoint: VenuePoint(x: 0.50, y: 0.68),
+            roxZoneRect: VenueRect(x: 0.22, y: 0.63, width: 0.56, height: 0.10),
             stationBays: bays
         )
     }
 
-    // MARK: - 2. Dome + Hall Annex Hybrid (Side-by-Side Annex + Dome Finish)
+    // MARK: - 2. Dome + Hall Annex Hybrid (Same-Straight South Pit-Lane + Dome Finish)
 
     private static func buildDomeAnnexHybrid(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
         let annexKinds: [StationKind] = [.skiErg, .sledPush, .sledPull, .burpeeBroadJumps, .rowing]
@@ -1225,16 +1337,16 @@ public enum VenueBlueprintCompiler {
                 idx + 1,
                 kind,
                 x: x,
-                y: 0.24,
+                y: 0.32,
                 w: 0.062,
-                h: 0.21,
+                h: 0.26,
                 entryOffset: (0.35, 1.0),
                 exitOffset: (0.65, 1.0)
             )
         }
-        bays.append(makeBay(6, .farmersCarry, x: 0.20, y: 0.26, w: 0.11, h: 0.18, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)))
-        bays.append(makeBay(7, .sandbagLunges, x: 0.33, y: 0.26, w: 0.11, h: 0.18, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)))
-        bays.append(makeBay(8, .wallBalls, x: 0.24, y: 0.60, w: 0.15, h: 0.14, entryOffset: (0.50, 0.0), exitOffset: (0.20, 1.0)))
+        bays.append(makeBay(6, .farmersCarry, x: 0.29, y: 0.34, w: 0.09, h: 0.24, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)))
+        bays.append(makeBay(7, .sandbagLunges, x: 0.40, y: 0.34, w: 0.09, h: 0.24, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)))
+        bays.append(makeBay(8, .wallBalls, x: 0.16, y: 0.34, w: 0.10, h: 0.24, entryOffset: (0.50, 1.0), exitOffset: (0.50, 0.0)))
 
         var footprint: [VenuePoint] = []
         for step in 0..<16 {
@@ -1275,7 +1387,7 @@ public enum VenueBlueprintCompiler {
                 ("dome", VenueRect(x: 0.11, y: 0.16, width: 0.35, height: 0.68)),
                 ("annex-a", VenueRect(x: 0.48, y: 0.17, width: 0.23, height: 0.66)),
                 ("annex-b", VenueRect(x: 0.71, y: 0.17, width: 0.23, height: 0.66)),
-                ("rox", VenueRect(x: 0.20, y: 0.47, width: 0.66, height: 0.11))
+                ("rox", VenueRect(x: 0.18, y: 0.62, width: 0.68, height: 0.10))
             ]
         )
 
@@ -1284,13 +1396,13 @@ public enum VenueBlueprintCompiler {
             hallFootprintPolygon: footprint,
             hallZones: zones,
             outerTrackWaypoints: trackPoints,
-            startTunnelPoint: VenuePoint(x: 0.89, y: 0.64),
-            inArchPoint: VenuePoint(x: 0.84, y: 0.54),
-            outArchPoint: VenuePoint(x: 0.19, y: 0.52),
-            wallBallInArchPoint: VenuePoint(x: 0.36, y: 0.57),
-            finishArchPoint: VenuePoint(x: 0.26, y: 0.81),
-            hydrationPoint: VenuePoint(x: 0.52, y: 0.52),
-            roxZoneRect: VenueRect(x: 0.19, y: 0.47, width: 0.67, height: 0.11),
+            startTunnelPoint: VenuePoint(x: 0.15, y: 0.72),
+            inArchPoint: VenuePoint(x: 0.28, y: 0.77),
+            outArchPoint: VenuePoint(x: 0.82, y: 0.77),
+            wallBallInArchPoint: VenuePoint(x: 0.28, y: 0.77),
+            finishArchPoint: VenuePoint(x: 0.23, y: 0.24),
+            hydrationPoint: VenuePoint(x: 0.52, y: 0.67),
+            roxZoneRect: VenueRect(x: 0.18, y: 0.62, width: 0.68, height: 0.10),
             stationBays: bays
         )
     }
@@ -1390,18 +1502,18 @@ public enum VenueBlueprintCompiler {
         )
     }
 
-    // MARK: - 4. Compact 4-Lap Vault (3-Zone Layout: West 01..03, Center 04/08, East 05..07)
+    // MARK: - 4. Compact 4-Lap Vault (3-Zone Layout + Same-Straight South Pit-Lane)
 
     private static func buildCompactVault4Lap(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
         let bays: [StationBayLayout] = [
-            makeBay(1, .skiErg, x: 0.16, y: 0.22, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(2, .sledPush, x: 0.16, y: 0.41, w: 0.17, h: 0.15, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(3, .sledPull, x: 0.16, y: 0.61, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(4, .burpeeBroadJumps, x: 0.39, y: 0.21, w: 0.22, h: 0.15, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)),
-            makeBay(5, .rowing, x: 0.67, y: 0.22, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(6, .farmersCarry, x: 0.67, y: 0.41, w: 0.17, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(7, .sandbagLunges, x: 0.67, y: 0.61, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(8, .wallBalls, x: 0.39, y: 0.61, w: 0.22, h: 0.15, entryOffset: (0.50, 0.0), exitOffset: (0.50, 1.0))
+            makeBay(1, .skiErg, x: 0.15, y: 0.21, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+            makeBay(2, .sledPush, x: 0.15, y: 0.38, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+            makeBay(3, .sledPull, x: 0.15, y: 0.55, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+            makeBay(4, .burpeeBroadJumps, x: 0.40, y: 0.50, w: 0.20, h: 0.15, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)),
+            makeBay(5, .rowing, x: 0.68, y: 0.21, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+            makeBay(6, .farmersCarry, x: 0.68, y: 0.38, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+            makeBay(7, .sandbagLunges, x: 0.68, y: 0.55, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+            makeBay(8, .wallBalls, x: 0.40, y: 0.26, w: 0.20, h: 0.15, entryOffset: (0.50, 1.0), exitOffset: (0.50, 0.0))
         ]
 
         let footprint: [VenuePoint] = [
@@ -1438,7 +1550,7 @@ public enum VenueBlueprintCompiler {
                 ("west", VenueRect(x: 0.09, y: 0.14, width: 0.21, height: 0.72)),
                 ("nave", VenueRect(x: 0.30, y: 0.14, width: 0.40, height: 0.72)),
                 ("east", VenueRect(x: 0.70, y: 0.14, width: 0.21, height: 0.72)),
-                ("rox", VenueRect(x: 0.36, y: 0.39, width: 0.28, height: 0.19))
+                ("rox", VenueRect(x: 0.24, y: 0.72, width: 0.52, height: 0.09))
             ]
         )
 
@@ -1448,12 +1560,12 @@ public enum VenueBlueprintCompiler {
             hallZones: zones,
             outerTrackWaypoints: track,
             startTunnelPoint: VenuePoint(x: 0.14, y: 0.80),
-            inArchPoint: VenuePoint(x: 0.46, y: 0.82),
-            outArchPoint: VenuePoint(x: 0.54, y: 0.17),
-            wallBallInArchPoint: VenuePoint(x: 0.56, y: 0.59),
-            finishArchPoint: VenuePoint(x: 0.50, y: 0.82),
-            hydrationPoint: VenuePoint(x: 0.50, y: 0.49),
-            roxZoneRect: VenueRect(x: 0.36, y: 0.39, width: 0.28, height: 0.19),
+            inArchPoint: VenuePoint(x: 0.28, y: 0.83),
+            outArchPoint: VenuePoint(x: 0.72, y: 0.83),
+            wallBallInArchPoint: VenuePoint(x: 0.28, y: 0.83),
+            finishArchPoint: VenuePoint(x: 0.50, y: 0.20),
+            hydrationPoint: VenuePoint(x: 0.50, y: 0.76),
+            roxZoneRect: VenueRect(x: 0.24, y: 0.72, width: 0.52, height: 0.09),
             stationBays: bays
         )
     }
@@ -1601,10 +1713,10 @@ public enum VenueBlueprintCompiler {
             hallFootprintPolygon: footprint,
             hallZones: zones,
             outerTrackWaypoints: track,
-            startTunnelPoint: VenuePoint(x: 0.11, y: 0.61),
-            inArchPoint: VenuePoint(x: 0.15, y: 0.50),
-            outArchPoint: VenuePoint(x: 0.85, y: 0.50),
-            wallBallInArchPoint: VenuePoint(x: 0.82, y: 0.56),
+            startTunnelPoint: VenuePoint(x: 0.11, y: 0.65),
+            inArchPoint: VenuePoint(x: 0.12, y: 0.38),
+            outArchPoint: VenuePoint(x: 0.12, y: 0.60),
+            wallBallInArchPoint: VenuePoint(x: 0.12, y: 0.38),
             finishArchPoint: VenuePoint(x: 0.89, y: 0.62),
             hydrationPoint: VenuePoint(x: 0.50, y: 0.50),
             roxZoneRect: VenueRect(x: 0.16, y: 0.45, width: 0.68, height: 0.10),
@@ -1612,7 +1724,7 @@ public enum VenueBlueprintCompiler {
         )
     }
 
-    // MARK: - 7. Narrow Pier (Side-by-Side 01..08 Linear Pier Spine)
+    // MARK: - 7. Narrow Pier (Side-by-Side 01..08 Linear Pier Spine, Same-Straight Top Pit-Lane)
 
     private static func buildNarrowPier(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
         let bays: [StationBayLayout] = StationKind.standardOrder.enumerated().map { index, kind in
@@ -1672,9 +1784,9 @@ public enum VenueBlueprintCompiler {
             hallZones: zones,
             outerTrackWaypoints: track,
             startTunnelPoint: VenuePoint(x: 0.09, y: 0.64),
-            inArchPoint: VenuePoint(x: 0.14, y: 0.34),
-            outArchPoint: VenuePoint(x: 0.85, y: 0.34),
-            wallBallInArchPoint: VenuePoint(x: 0.82, y: 0.44),
+            inArchPoint: VenuePoint(x: 0.82, y: 0.20),
+            outArchPoint: VenuePoint(x: 0.18, y: 0.20),
+            wallBallInArchPoint: VenuePoint(x: 0.82, y: 0.20),
             finishArchPoint: VenuePoint(x: 0.90, y: 0.62),
             hydrationPoint: VenuePoint(x: 0.50, y: 0.33),
             roxZoneRect: VenueRect(x: 0.12, y: 0.24, width: 0.76, height: 0.18),
@@ -1756,41 +1868,61 @@ public enum VenueBlueprintCompiler {
         )
     }
 
-    // MARK: - 9. Chicane Multi-Hall (3-Zone West / Center / East)
+    // MARK: - 9. Chicane Multi-Hall (Interconnected 3-Hall Complex + Same-Straight South Pit-Lane)
 
     private static func buildChicaneMultiHall(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
-        let bays: [StationBayLayout] = [
-            makeBay(1, .skiErg, x: 0.14, y: 0.37, w: 0.15, h: 0.13, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(2, .sledPush, x: 0.14, y: 0.53, w: 0.15, h: 0.13, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(3, .sledPull, x: 0.14, y: 0.69, w: 0.15, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-            makeBay(4, .burpeeBroadJumps, x: 0.38, y: 0.20, w: 0.21, h: 0.17, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)),
-            makeBay(5, .rowing, x: 0.69, y: 0.20, w: 0.16, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(6, .farmersCarry, x: 0.69, y: 0.38, w: 0.16, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(7, .sandbagLunges, x: 0.69, y: 0.56, w: 0.16, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-            makeBay(8, .wallBalls, x: 0.38, y: 0.68, w: 0.21, h: 0.15, entryOffset: (0.50, 0.0), exitOffset: (1.0, 0.60))
+        let kinds: [StationKind] = [
+            .skiErg, .sledPush, .sledPull, .burpeeBroadJumps,
+            .rowing, .farmersCarry, .sandbagLunges
         ]
+        var bays: [StationBayLayout] = []
+        for (idx, kind) in kinds.enumerated() {
+            // 01..05 in West/Central Halls (x: 0.14..0.58), 06..07 across hall throat in East Hall (x: 0.65..0.78)
+            let x = idx < 5 ? (0.14 + Double(idx) * 0.088) : (0.65 + Double(idx - 5) * 0.068)
+            let w = idx < 5 ? 0.076 : 0.058
+            bays.append(makeBay(
+                idx + 1,
+                kind,
+                x: x,
+                y: 0.43,
+                w: w,
+                h: 0.25,
+                entryOffset: (0.35, 1.0),
+                exitOffset: (0.65, 1.0)
+            ))
+        }
+        bays.append(makeBay(8, .wallBalls, x: 0.79, y: 0.43, w: 0.09, h: 0.25, entryOffset: (0.40, 1.0), exitOffset: (0.50, 0.0)))
 
         let footprint: [VenuePoint] = [
-            VenuePoint(x: 0.04, y: 0.28),
-            VenuePoint(x: 0.32, y: 0.28),
-            VenuePoint(x: 0.32, y: 0.06),
-            VenuePoint(x: 0.96, y: 0.06),
-            VenuePoint(x: 0.96, y: 0.94),
-            VenuePoint(x: 0.04, y: 0.94)
+            VenuePoint(x: 0.04, y: 0.08),
+            VenuePoint(x: 0.60, y: 0.08),
+            VenuePoint(x: 0.62, y: 0.105),
+            VenuePoint(x: 0.65, y: 0.105),
+            VenuePoint(x: 0.67, y: 0.08),
+            VenuePoint(x: 0.96, y: 0.08),
+            VenuePoint(x: 0.96, y: 0.92),
+            VenuePoint(x: 0.67, y: 0.92),
+            VenuePoint(x: 0.65, y: 0.895),
+            VenuePoint(x: 0.62, y: 0.895),
+            VenuePoint(x: 0.60, y: 0.92),
+            VenuePoint(x: 0.04, y: 0.92)
         ]
 
         let track: [VenuePoint] = [
-            VenuePoint(x: 0.08, y: 0.62),
-            VenuePoint(x: 0.08, y: 0.33),
-            VenuePoint(x: 0.35, y: 0.31),
-            VenuePoint(x: 0.36, y: 0.11),
-            VenuePoint(x: 0.58, y: 0.10),
-            VenuePoint(x: 0.87, y: 0.10),
+            VenuePoint(x: 0.86, y: 0.87),
+            VenuePoint(x: 0.92, y: 0.82),
             VenuePoint(x: 0.92, y: 0.17),
-            VenuePoint(x: 0.92, y: 0.83),
-            VenuePoint(x: 0.86, y: 0.90),
-            VenuePoint(x: 0.16, y: 0.90),
-            VenuePoint(x: 0.08, y: 0.84)
+            VenuePoint(x: 0.86, y: 0.13),
+            VenuePoint(x: 0.67, y: 0.13),
+            VenuePoint(x: 0.635, y: 0.15),
+            VenuePoint(x: 0.60, y: 0.13),
+            VenuePoint(x: 0.14, y: 0.13),
+            VenuePoint(x: 0.08, y: 0.17),
+            VenuePoint(x: 0.08, y: 0.82),
+            VenuePoint(x: 0.14, y: 0.87),
+            VenuePoint(x: 0.60, y: 0.87),
+            VenuePoint(x: 0.635, y: 0.85),
+            VenuePoint(x: 0.67, y: 0.87)
         ]
 
         let zones = makeZones(
@@ -1798,10 +1930,10 @@ public enum VenueBlueprintCompiler {
             labels: zoneLabels,
             fallbackLabels: ["WEST HALL", "CENTRAL HALL", "EAST HALL", "EXPO STAGE"],
             slots: [
-                ("h1", VenueRect(x: 0.06, y: 0.30, width: 0.26, height: 0.62)),
-                ("h2", VenueRect(x: 0.34, y: 0.08, width: 0.21, height: 0.84)),
-                ("h3", VenueRect(x: 0.55, y: 0.08, width: 0.20, height: 0.84)),
-                ("h4", VenueRect(x: 0.75, y: 0.08, width: 0.19, height: 0.84))
+                ("h1", VenueRect(x: 0.06, y: 0.10, width: 0.27, height: 0.80)),
+                ("h2", VenueRect(x: 0.33, y: 0.10, width: 0.28, height: 0.80)),
+                ("h3", VenueRect(x: 0.63, y: 0.10, width: 0.16, height: 0.80)),
+                ("h4", VenueRect(x: 0.79, y: 0.10, width: 0.15, height: 0.80))
             ]
         )
 
@@ -1810,194 +1942,161 @@ public enum VenueBlueprintCompiler {
             hallFootprintPolygon: footprint,
             hallZones: zones,
             outerTrackWaypoints: track,
-            startTunnelPoint: VenuePoint(x: 0.11, y: 0.80),
-            inArchPoint: VenuePoint(x: 0.34, y: 0.60),
-            outArchPoint: VenuePoint(x: 0.64, y: 0.42),
-            wallBallInArchPoint: VenuePoint(x: 0.49, y: 0.64),
-            finishArchPoint: VenuePoint(x: 0.84, y: 0.80),
-            hydrationPoint: VenuePoint(x: 0.49, y: 0.52),
-            roxZoneRect: VenueRect(x: 0.32, y: 0.42, width: 0.34, height: 0.20),
+            startTunnelPoint: VenuePoint(x: 0.11, y: 0.82),
+            inArchPoint: VenuePoint(x: 0.22, y: 0.82),
+            outArchPoint: VenuePoint(x: 0.80, y: 0.82),
+            wallBallInArchPoint: VenuePoint(x: 0.22, y: 0.82),
+            finishArchPoint: VenuePoint(x: 0.835, y: 0.30),
+            hydrationPoint: VenuePoint(x: 0.50, y: 0.76),
+            roxZoneRect: VenueRect(x: 0.16, y: 0.71, width: 0.68, height: 0.10),
             stationBays: bays
         )
     }
 
-    // MARK: - 10. Sky-Dome Split
+    // MARK: - 10. Sky-Dome Split (Clean 3-Bay Mega-Hall + Top Parallel Pit-Lane)
 
     private static func buildSkyDomeSplit(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
-        let leftKinds: [StationKind] = [.skiErg, .sledPush, .sledPull, .burpeeBroadJumps]
-        let rightKinds: [StationKind] = [.rowing, .farmersCarry, .sandbagLunges, .wallBalls]
-        let ys = [0.19, 0.35, 0.51, 0.67]
-
-        var bays: [StationBayLayout] = []
-        for (i, kind) in leftKinds.enumerated() {
-            bays.append(makeBay(
-                i + 1,
+        let kinds: [StationKind] = [
+            .skiErg, .sledPush, .sledPull, .burpeeBroadJumps,
+            .rowing, .farmersCarry, .sandbagLunges
+        ]
+        var bays: [StationBayLayout] = kinds.enumerated().map { idx, kind in
+            let x = 0.14 + Double(idx) * 0.086
+            return makeBay(
+                idx + 1,
                 kind,
-                x: 0.18,
-                y: ys[i],
-                w: 0.20,
-                h: 0.13,
-                entryOffset: (1.0, 0.35),
-                exitOffset: (1.0, 0.65)
-            ))
+                x: x,
+                y: 0.33,
+                w: 0.074,
+                h: 0.25,
+                entryOffset: (0.35, 0.0),
+                exitOffset: (0.65, 0.0)
+            )
         }
-        for (i, kind) in rightKinds.enumerated() {
-            let isWB = kind == .wallBalls
-            bays.append(makeBay(
-                i + 5,
-                kind,
-                x: 0.62,
-                y: ys[i],
-                w: 0.20,
-                h: 0.13,
-                entryOffset: (0.0, 0.35),
-                exitOffset: isWB ? (0.50, 1.0) : (0.0, 0.65)
-            ))
-        }
+        bays.append(makeBay(8, .wallBalls, x: 0.76, y: 0.33, w: 0.11, h: 0.22, entryOffset: (0.40, 0.0), exitOffset: (0.50, 1.0)))
 
         let footprint: [VenuePoint] = [
             VenuePoint(x: 0.04, y: 0.08),
-            VenuePoint(x: 0.44, y: 0.08),
-            VenuePoint(x: 0.47, y: 0.13),
-            VenuePoint(x: 0.53, y: 0.13),
-            VenuePoint(x: 0.56, y: 0.08),
             VenuePoint(x: 0.96, y: 0.08),
             VenuePoint(x: 0.96, y: 0.92),
-            VenuePoint(x: 0.56, y: 0.92),
-            VenuePoint(x: 0.53, y: 0.87),
-            VenuePoint(x: 0.47, y: 0.87),
-            VenuePoint(x: 0.44, y: 0.92),
             VenuePoint(x: 0.04, y: 0.92)
         ]
 
         let track: [VenuePoint] = [
-            VenuePoint(x: 0.08, y: 0.50),
-            VenuePoint(x: 0.08, y: 0.16),
-            VenuePoint(x: 0.15, y: 0.11),
-            VenuePoint(x: 0.42, y: 0.11),
-            VenuePoint(x: 0.50, y: 0.16),
-            VenuePoint(x: 0.58, y: 0.11),
-            VenuePoint(x: 0.85, y: 0.11),
-            VenuePoint(x: 0.92, y: 0.16),
-            VenuePoint(x: 0.92, y: 0.84),
-            VenuePoint(x: 0.85, y: 0.89),
-            VenuePoint(x: 0.58, y: 0.89),
-            VenuePoint(x: 0.50, y: 0.84),
-            VenuePoint(x: 0.42, y: 0.89),
-            VenuePoint(x: 0.15, y: 0.89),
-            VenuePoint(x: 0.08, y: 0.84)
+            VenuePoint(x: 0.86, y: 0.13),
+            VenuePoint(x: 0.14, y: 0.13),
+            VenuePoint(x: 0.09, y: 0.18),
+            VenuePoint(x: 0.09, y: 0.82),
+            VenuePoint(x: 0.14, y: 0.87),
+            VenuePoint(x: 0.86, y: 0.87),
+            VenuePoint(x: 0.91, y: 0.82),
+            VenuePoint(x: 0.91, y: 0.18)
         ]
 
         let zones = makeZones(
             venueId: venueId,
             labels: zoneLabels,
-            fallbackLabels: ["SKY DOME WEST", "CENTRAL ROXZONE", "SKY DOME EAST"],
+            fallbackLabels: ["SKY DOME WEST", "CENTRAL BAY", "SKY DOME EAST"],
             slots: [
-                ("west", VenueRect(x: 0.06, y: 0.10, width: 0.36, height: 0.80)),
-                ("spine", VenueRect(x: 0.42, y: 0.15, width: 0.16, height: 0.70)),
-                ("east", VenueRect(x: 0.58, y: 0.10, width: 0.36, height: 0.80)),
-                ("finish", VenueRect(x: 0.60, y: 0.64, width: 0.30, height: 0.22))
+                ("west", VenueRect(x: 0.06, y: 0.10, width: 0.29, height: 0.80)),
+                ("mid", VenueRect(x: 0.35, y: 0.10, width: 0.30, height: 0.80)),
+                ("east", VenueRect(x: 0.65, y: 0.10, width: 0.29, height: 0.80)),
+                ("finish", VenueRect(x: 0.66, y: 0.56, width: 0.24, height: 0.26))
             ]
         )
 
         return CompiledFloorplan(
-            cornersPerLap: 6,
+            cornersPerLap: 4,
             hallFootprintPolygon: footprint,
             hallZones: zones,
             outerTrackWaypoints: track,
-            startTunnelPoint: VenuePoint(x: 0.14, y: 0.85),
-            inArchPoint: VenuePoint(x: 0.50, y: 0.82),
-            outArchPoint: VenuePoint(x: 0.50, y: 0.18),
-            wallBallInArchPoint: VenuePoint(x: 0.59, y: 0.72),
-            finishArchPoint: VenuePoint(x: 0.84, y: 0.84),
-            hydrationPoint: VenuePoint(x: 0.50, y: 0.49),
-            roxZoneRect: VenueRect(x: 0.43, y: 0.20, width: 0.14, height: 0.60),
+            startTunnelPoint: VenuePoint(x: 0.12, y: 0.80),
+            inArchPoint: VenuePoint(x: 0.74, y: 0.18),
+            outArchPoint: VenuePoint(x: 0.24, y: 0.18),
+            wallBallInArchPoint: VenuePoint(x: 0.74, y: 0.18),
+            finishArchPoint: VenuePoint(x: 0.815, y: 0.63),
+            hydrationPoint: VenuePoint(x: 0.50, y: 0.25),
+            roxZoneRect: VenueRect(x: 0.17, y: 0.20, width: 0.66, height: 0.10),
             stationBays: bays
         )
     }
 
-    // MARK: - 11. Columned Stepped Hall
+    // MARK: - 11. Columned Stepped Hall (Clean Rectangular Gallery + Bottom Pit-Lane + Top-Center Finish)
 
     private static func buildColumnedSteppedHall(venueId: String, zoneLabels: [String]) -> CompiledFloorplan {
-        let leftKinds: [StationKind] = [.skiErg, .sledPush, .sledPull, .burpeeBroadJumps]
-        let rightKinds: [StationKind] = [.rowing, .farmersCarry, .sandbagLunges, .wallBalls]
-        let leftYs = [0.18, 0.34, 0.50, 0.66]
-        let rightYs = [0.20, 0.35, 0.50, 0.66]
-
-        var bays: [StationBayLayout] = []
-        for (i, kind) in leftKinds.enumerated() {
-            bays.append(makeBay(
-                i + 1,
+        let kinds: [StationKind] = [
+            .skiErg, .sledPush, .sledPull, .burpeeBroadJumps,
+            .rowing, .farmersCarry, .sandbagLunges
+        ]
+        var bays: [StationBayLayout] = kinds.enumerated().map { idx, kind in
+            let x = 0.14 + Double(idx) * 0.086
+            return makeBay(
+                idx + 1,
                 kind,
-                x: 0.18,
-                y: leftYs[i],
-                w: 0.21,
-                h: 0.13,
-                entryOffset: (1.0, 0.35),
-                exitOffset: (1.0, 0.65)
-            ))
+                x: x,
+                y: 0.44,
+                w: 0.074,
+                h: 0.25,
+                entryOffset: (0.35, 1.0),
+                exitOffset: (0.65, 1.0)
+            )
         }
-        for (i, kind) in rightKinds.enumerated() {
-            let isWB = kind == .wallBalls
-            bays.append(makeBay(
-                i + 5,
-                kind,
-                x: 0.61,
-                y: rightYs[i],
-                w: 0.21,
-                h: 0.13,
-                entryOffset: (0.0, 0.35),
-                exitOffset: isWB ? (0.50, 1.0) : (0.0, 0.65)
-            ))
-        }
+        let wbExit = VenuePoint(x: 0.81, y: 0.38)
+        let finishPt = VenuePoint(x: 0.54, y: 0.25)
+        bays.append(
+            StationBayLayout(
+                stationNumber: 8,
+                kind: .wallBalls,
+                rect: VenueRect(x: 0.76, y: 0.38, width: 0.10, height: 0.31),
+                entryPoint: VenuePoint(x: 0.795, y: 0.69),
+                exitPoint: wbExit,
+                motionStyle: .targetRig,
+                pathOut: [wbExit, VenuePoint(x: 0.81, y: 0.25), finishPt]
+            )
+        )
 
         let footprint: [VenuePoint] = [
-            VenuePoint(x: 0.04, y: 0.06),
-            VenuePoint(x: 0.63, y: 0.06),
-            VenuePoint(x: 0.68, y: 0.12),
-            VenuePoint(x: 0.96, y: 0.12),
-            VenuePoint(x: 0.96, y: 0.94),
-            VenuePoint(x: 0.04, y: 0.94)
+            VenuePoint(x: 0.04, y: 0.08),
+            VenuePoint(x: 0.96, y: 0.08),
+            VenuePoint(x: 0.96, y: 0.92),
+            VenuePoint(x: 0.04, y: 0.92)
         ]
 
         let track: [VenuePoint] = [
-            VenuePoint(x: 0.09, y: 0.50),
-            VenuePoint(x: 0.09, y: 0.14),
-            VenuePoint(x: 0.16, y: 0.09),
-            VenuePoint(x: 0.60, y: 0.09),
-            VenuePoint(x: 0.66, y: 0.15),
-            VenuePoint(x: 0.88, y: 0.15),
-            VenuePoint(x: 0.92, y: 0.22),
-            VenuePoint(x: 0.92, y: 0.84),
-            VenuePoint(x: 0.85, y: 0.90),
-            VenuePoint(x: 0.16, y: 0.90),
-            VenuePoint(x: 0.09, y: 0.84)
+            VenuePoint(x: 0.86, y: 0.87),
+            VenuePoint(x: 0.92, y: 0.82),
+            VenuePoint(x: 0.92, y: 0.17),
+            VenuePoint(x: 0.86, y: 0.13),
+            VenuePoint(x: 0.14, y: 0.13),
+            VenuePoint(x: 0.08, y: 0.17),
+            VenuePoint(x: 0.08, y: 0.82),
+            VenuePoint(x: 0.14, y: 0.87)
         ]
 
         let zones = makeZones(
             venueId: venueId,
             labels: zoneLabels,
-            fallbackLabels: ["WEST HALL", "ROX SPINE", "EAST HALL"],
+            fallbackLabels: ["WEST HALL", "CENTRAL GALLERY", "EAST HALL"],
             slots: [
-                ("west", VenueRect(x: 0.06, y: 0.08, width: 0.37, height: 0.84)),
-                ("spine", VenueRect(x: 0.43, y: 0.18, width: 0.14, height: 0.66)),
-                ("east", VenueRect(x: 0.57, y: 0.14, width: 0.37, height: 0.78)),
-                ("stage", VenueRect(x: 0.62, y: 0.64, width: 0.30, height: 0.24))
+                ("west", VenueRect(x: 0.06, y: 0.10, width: 0.29, height: 0.80)),
+                ("mid", VenueRect(x: 0.35, y: 0.10, width: 0.30, height: 0.80)),
+                ("east", VenueRect(x: 0.65, y: 0.10, width: 0.29, height: 0.80)),
+                ("stage", VenueRect(x: 0.38, y: 0.16, width: 0.30, height: 0.18))
             ]
         )
 
         return CompiledFloorplan(
-            cornersPerLap: 6,
+            cornersPerLap: 4,
             hallFootprintPolygon: footprint,
             hallZones: zones,
             outerTrackWaypoints: track,
-            startTunnelPoint: VenuePoint(x: 0.13, y: 0.86),
-            inArchPoint: VenuePoint(x: 0.50, y: 0.85),
-            outArchPoint: VenuePoint(x: 0.50, y: 0.15),
-            wallBallInArchPoint: VenuePoint(x: 0.58, y: 0.71),
-            finishArchPoint: VenuePoint(x: 0.84, y: 0.84),
-            hydrationPoint: VenuePoint(x: 0.50, y: 0.50),
-            roxZoneRect: VenueRect(x: 0.43, y: 0.19, width: 0.14, height: 0.64),
+            startTunnelPoint: VenuePoint(x: 0.11, y: 0.82),
+            inArchPoint: VenuePoint(x: 0.22, y: 0.82),
+            outArchPoint: VenuePoint(x: 0.80, y: 0.82),
+            wallBallInArchPoint: VenuePoint(x: 0.22, y: 0.82),
+            finishArchPoint: finishPt,
+            hydrationPoint: VenuePoint(x: 0.50, y: 0.76),
+            roxZoneRect: VenueRect(x: 0.16, y: 0.71, width: 0.68, height: 0.10),
             stationBays: bays
         )
     }
@@ -2011,41 +2110,33 @@ public enum VenueBlueprintCompiler {
     ) -> CompiledFloorplan {
         switch variant {
         case 1:
-            // Variant 1: 3-Zone Layout (Left 01..03, Center 04 & 08, Right 05..07) + South Finish Stage
+            // Variant 1: 3-Zone Layout (Left 01..03, Center 04 & 08, Right 05..07) + Same-Straight South Pit-Lane
             let bays: [StationBayLayout] = [
-                makeBay(1, .skiErg, x: 0.14, y: 0.20, w: 0.17, h: 0.15, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-                makeBay(2, .sledPush, x: 0.14, y: 0.39, w: 0.17, h: 0.15, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-                makeBay(3, .sledPull, x: 0.14, y: 0.58, w: 0.17, h: 0.15, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
-                makeBay(4, .burpeeBroadJumps, x: 0.39, y: 0.19, w: 0.22, h: 0.16, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)),
-                makeBay(5, .rowing, x: 0.69, y: 0.20, w: 0.17, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-                makeBay(6, .farmersCarry, x: 0.69, y: 0.39, w: 0.17, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-                makeBay(7, .sandbagLunges, x: 0.69, y: 0.58, w: 0.17, h: 0.15, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
-                makeBay(8, .wallBalls, x: 0.39, y: 0.61, w: 0.22, h: 0.16, entryOffset: (0.50, 0.0), exitOffset: (0.50, 1.0))
+                makeBay(1, .skiErg, x: 0.14, y: 0.20, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+                makeBay(2, .sledPush, x: 0.14, y: 0.37, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+                makeBay(3, .sledPull, x: 0.14, y: 0.54, w: 0.17, h: 0.14, entryOffset: (1.0, 0.35), exitOffset: (1.0, 0.65)),
+                makeBay(4, .burpeeBroadJumps, x: 0.39, y: 0.50, w: 0.22, h: 0.15, entryOffset: (0.35, 1.0), exitOffset: (0.65, 1.0)),
+                makeBay(5, .rowing, x: 0.69, y: 0.20, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+                makeBay(6, .farmersCarry, x: 0.69, y: 0.37, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+                makeBay(7, .sandbagLunges, x: 0.69, y: 0.54, w: 0.17, h: 0.14, entryOffset: (0.0, 0.35), exitOffset: (0.0, 0.65)),
+                makeBay(8, .wallBalls, x: 0.39, y: 0.24, w: 0.22, h: 0.15, entryOffset: (0.50, 1.0), exitOffset: (0.50, 0.0))
             ]
 
             let footprint: [VenuePoint] = [
-                VenuePoint(x: 0.04, y: 0.07),
-                VenuePoint(x: 0.96, y: 0.07),
-                VenuePoint(x: 0.96, y: 0.88),
-                VenuePoint(x: 0.64, y: 0.88),
-                VenuePoint(x: 0.58, y: 0.95),
-                VenuePoint(x: 0.42, y: 0.95),
-                VenuePoint(x: 0.36, y: 0.88),
-                VenuePoint(x: 0.04, y: 0.88)
+                VenuePoint(x: 0.04, y: 0.08),
+                VenuePoint(x: 0.96, y: 0.08),
+                VenuePoint(x: 0.96, y: 0.90),
+                VenuePoint(x: 0.04, y: 0.90)
             ]
 
             let track: [VenuePoint] = [
                 VenuePoint(x: 0.91, y: 0.50),
-                VenuePoint(x: 0.91, y: 0.15),
-                VenuePoint(x: 0.84, y: 0.11),
-                VenuePoint(x: 0.16, y: 0.11),
-                VenuePoint(x: 0.09, y: 0.15),
+                VenuePoint(x: 0.91, y: 0.16),
+                VenuePoint(x: 0.84, y: 0.12),
+                VenuePoint(x: 0.16, y: 0.12),
+                VenuePoint(x: 0.09, y: 0.16),
                 VenuePoint(x: 0.09, y: 0.81),
                 VenuePoint(x: 0.16, y: 0.85),
-                VenuePoint(x: 0.38, y: 0.85),
-                VenuePoint(x: 0.44, y: 0.90),
-                VenuePoint(x: 0.56, y: 0.90),
-                VenuePoint(x: 0.62, y: 0.85),
                 VenuePoint(x: 0.84, y: 0.85),
                 VenuePoint(x: 0.91, y: 0.81)
             ]
@@ -2053,27 +2144,27 @@ public enum VenueBlueprintCompiler {
             let zones = makeZones(
                 venueId: venueId,
                 labels: zoneLabels,
-                fallbackLabels: ["EAST HALL", "CENTRAL STAGE", "WEST HALL", "SOUTH FINISH"],
+                fallbackLabels: ["EAST HALL", "CENTRAL STAGE", "WEST HALL", "SOUTH ROXZONE"],
                 slots: [
-                    ("h1", VenueRect(x: 0.67, y: 0.09, width: 0.27, height: 0.77)),
-                    ("h2", VenueRect(x: 0.33, y: 0.09, width: 0.34, height: 0.77)),
-                    ("h3", VenueRect(x: 0.06, y: 0.09, width: 0.27, height: 0.77)),
-                    ("stage", VenueRect(x: 0.36, y: 0.74, width: 0.28, height: 0.18))
+                    ("h1", VenueRect(x: 0.67, y: 0.10, width: 0.27, height: 0.78)),
+                    ("h2", VenueRect(x: 0.33, y: 0.10, width: 0.34, height: 0.78)),
+                    ("h3", VenueRect(x: 0.06, y: 0.10, width: 0.27, height: 0.78)),
+                    ("stage", VenueRect(x: 0.24, y: 0.70, width: 0.52, height: 0.10))
                 ]
             )
 
             return CompiledFloorplan(
-                cornersPerLap: 6,
+                cornersPerLap: 4,
                 hallFootprintPolygon: footprint,
                 hallZones: zones,
                 outerTrackWaypoints: track,
-                startTunnelPoint: VenuePoint(x: 0.12, y: 0.74),
-                inArchPoint: VenuePoint(x: 0.36, y: 0.76),
-                outArchPoint: VenuePoint(x: 0.64, y: 0.17),
-                wallBallInArchPoint: VenuePoint(x: 0.50, y: 0.59),
-                finishArchPoint: VenuePoint(x: 0.50, y: 0.88),
-                hydrationPoint: VenuePoint(x: 0.50, y: 0.47),
-                roxZoneRect: VenueRect(x: 0.36, y: 0.38, width: 0.28, height: 0.20),
+                startTunnelPoint: VenuePoint(x: 0.12, y: 0.78),
+                inArchPoint: VenuePoint(x: 0.28, y: 0.81),
+                outArchPoint: VenuePoint(x: 0.72, y: 0.81),
+                wallBallInArchPoint: VenuePoint(x: 0.28, y: 0.81),
+                finishArchPoint: VenuePoint(x: 0.50, y: 0.18),
+                hydrationPoint: VenuePoint(x: 0.50, y: 0.75),
+                roxZoneRect: VenueRect(x: 0.24, y: 0.70, width: 0.52, height: 0.10),
                 stationBays: bays
             )
 

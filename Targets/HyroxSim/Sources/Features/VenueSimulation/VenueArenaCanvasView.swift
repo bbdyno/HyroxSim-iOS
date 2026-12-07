@@ -422,7 +422,7 @@ struct VenueArenaCanvasView: View {
                     zMeters: 0
                 )
                 let label = Text(zone.label.uppercased())
-                    .font(.system(size: 6.5, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 6.5, weight: .bold))
                     .foregroundStyle(.white.opacity(0.24))
                 context.draw(context.resolve(label), at: labelPos, anchor: .center)
             }
@@ -455,7 +455,7 @@ struct VenueArenaCanvasView: View {
                     let center = projector.project(Self.polygonCentroid(zone.polygon), zMeters: 0)
                     let fontSize: CGFloat = bounds.width < 56 ? 5.2 : 6.0
                     let text = Text(displayLabel)
-                        .font(.system(size: fontSize, weight: .heavy, design: .monospaced))
+                        .font(.system(size: fontSize, weight: .bold))
                         .foregroundStyle(Color.white.opacity(0.46))
                     let resolved = context.resolve(text)
                     let textWidth = resolved.measure(in: CGSize(width: 200, height: 20)).width
@@ -489,7 +489,7 @@ struct VenueArenaCanvasView: View {
                 if bounds.width > 16, bounds.height > 9 {
                     let center = projector.project(Self.polygonCentroid(zone.polygon), zMeters: zStage)
                     let stageLabel = Text("STAGE")
-                        .font(.system(size: 6.5, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 6.5, weight: .bold))
                         .foregroundStyle(Color.black)
                     context.draw(context.resolve(stageLabel), at: center, anchor: .center)
                 }
@@ -721,7 +721,7 @@ struct VenueArenaCanvasView: View {
 
         if let centroid = largestCentroid, largestBounds.width > 40, largestBounds.height > 11 {
             let label = Text("ROXZONE")
-                .font(.system(size: 6.8, weight: .heavy, design: .monospaced))
+                .font(.system(size: 6.8, weight: .bold))
                 .foregroundStyle(roxColor.opacity(isRoxActive ? 0.92 : 0.38))
             context.draw(
                 context.resolve(label),
@@ -937,7 +937,7 @@ struct VenueArenaCanvasView: View {
         if isTallNarrow2D {
             // Stack number near top edge and center rotated station label in remaining height so tall narrow bays never collide
             let numLabel = Text(indexText)
-                .font(.system(size: 6.2, weight: .bold, design: .monospaced))
+                .font(.system(size: 6.2, weight: .bold).monospacedDigit())
                 .foregroundStyle(numberColor)
             let numberY = bayBounds.minY + min(max(bayBounds.height * 0.14, 6.0), 9.5)
             context.draw(
@@ -948,7 +948,7 @@ struct VenueArenaCanvasView: View {
 
             let labelFontSize: CGFloat = bayBounds.height < 48 ? 5.4 : 6.2
             let rotatedLabel = Text(fullLabel)
-                .font(.system(size: labelFontSize, weight: .heavy, design: .monospaced))
+                .font(.system(size: labelFontSize, weight: .bold))
                 .foregroundStyle(labelColor)
 
             let rotatedCenterY = (numberY + 5.5 + bayBounds.maxY) * 0.5
@@ -976,7 +976,7 @@ struct VenueArenaCanvasView: View {
         let yOffset: CGFloat = compactHeight ? 3.5 : (isMultiline ? 7.0 : 4.8)
 
         let topLabel = Text(indexText)
-            .font(.system(size: numSize, weight: .bold, design: .monospaced))
+            .font(.system(size: numSize, weight: .bold).monospacedDigit())
             .foregroundStyle(numberColor)
         context.draw(
             context.resolve(topLabel),
@@ -987,16 +987,16 @@ struct VenueArenaCanvasView: View {
         let lines = displayLabel.components(separatedBy: "\n")
         if lines.count == 2 {
             let line1 = Text(lines[0])
-                .font(.system(size: codeSize, weight: .heavy, design: .monospaced))
+                .font(.system(size: codeSize, weight: .bold))
                 .foregroundStyle(labelColor)
             let line2 = Text(lines[1])
-                .font(.system(size: codeSize, weight: .heavy, design: .monospaced))
+                .font(.system(size: codeSize, weight: .bold))
                 .foregroundStyle(labelColor)
             context.draw(context.resolve(line1), at: CGPoint(x: centerPt.x, y: centerPt.y + 0.5), anchor: .center)
             context.draw(context.resolve(line2), at: CGPoint(x: centerPt.x, y: centerPt.y + codeSize + 1.5), anchor: .center)
         } else {
             let codeLabel = Text(displayLabel)
-                .font(.system(size: codeSize, weight: .heavy, design: .monospaced))
+                .font(.system(size: codeSize, weight: .bold))
                 .foregroundStyle(labelColor)
             context.draw(
                 context.resolve(codeLabel),
@@ -1225,7 +1225,7 @@ struct VenueArenaCanvasView: View {
                         : Self.canonicalGateText(for: spec.ancillaryKind, fallback: spec.label)
 
                     let text = Text(displayText)
-                        .font(.system(size: isHighlighted ? 6.8 : 6.0, weight: .heavy, design: .monospaced))
+                        .font(.system(size: isHighlighted ? 6.8 : 6.0, weight: .bold))
                         .foregroundStyle(Color.black)
 
                     if bounds.height > bounds.width * 1.4 && bounds.width < 18 {
@@ -1404,7 +1404,7 @@ struct VenueArenaCanvasView: View {
         )
 
         let text = Text(label)
-            .font(.system(size: isHighlighted ? 6.8 : 6.2, weight: .heavy, design: .monospaced))
+            .font(.system(size: isHighlighted ? 6.8 : 6.2, weight: .bold))
             .foregroundStyle(Color.black)
         context.draw(context.resolve(text), at: pillCenter, anchor: .center)
     }
@@ -1542,7 +1542,7 @@ struct VenueArenaCanvasView: View {
         context.stroke(barPath, with: .color(gold.opacity(0.9)), lineWidth: 1.2)
 
         let scaleLabel = Text("50M")
-            .font(.system(size: 8, weight: .heavy, design: .monospaced))
+            .font(.system(size: 8, weight: .bold).monospacedDigit())
             .foregroundStyle(gold.opacity(0.9))
         context.draw(
             context.resolve(scaleLabel),
@@ -1553,7 +1553,7 @@ struct VenueArenaCanvasView: View {
         let directionTag = venue.trackDirection == .counterClockwise ? "↺ 반시계" : "↻ 시계"
         let stampText = "\(venue.hallWidthMeters)×\(venue.hallDepthMeters)m · \(directionTag)"
         let stampLabel = Text(stampText)
-            .font(.system(size: 8, weight: .bold, design: .monospaced))
+            .font(.system(size: 8, weight: .bold).monospacedDigit())
             .foregroundStyle(Color.white.opacity(0.62))
         context.draw(
             context.resolve(stampLabel),

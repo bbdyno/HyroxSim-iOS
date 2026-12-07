@@ -154,7 +154,7 @@ struct WorkoutControlBar: View {
             }
             .overlay {
                 Image(systemName: symbolName)
-                    .font(.system(size: 14, weight: .black))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(isActive ? .black : .white)
             }
             .frame(width: knobSize, height: knobSize)
@@ -212,9 +212,9 @@ struct WorkoutActionPage: View {
                 Button(action: onAdvance) {
                     HStack(spacing: 6) {
                         Image(systemName: isLastSegment ? "checkmark" : "forward.end.fill")
-                            .font(.system(size: 13, weight: .black))
+                            .font(.system(size: 13, weight: .bold))
                         Text(isLastSegment ? "Finish" : "Next Segment")
-                            .font(.system(size: 13, weight: .black, design: .rounded))
+                            .font(.system(size: 13, weight: .bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -288,7 +288,7 @@ struct WorkoutActionPage: View {
                     Circle().fill(fill)
                     Circle().strokeBorder(rim, lineWidth: 0.5)
                     Image(systemName: systemName)
-                        .font(.system(size: 17, weight: .black))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(iconColor)
                 }
                 .frame(width: 62, height: 62)

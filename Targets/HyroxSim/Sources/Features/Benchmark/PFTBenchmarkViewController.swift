@@ -185,8 +185,7 @@ final class PFTBenchmarkViewController: UIViewController {
             let chip = UIButton(type: .system)
             var config = UIButton.Configuration.filled()
             config.title = division.shortName
-            config.cornerStyle = .fixed
-            config.background.cornerRadius = 0
+            config.cornerStyle = .capsule
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
             chip.configuration = config
             chip.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
@@ -351,7 +350,7 @@ final class PFTBenchmarkViewController: UIViewController {
     private func makeRecommendationCard(_ result: PFTBenchmarkResult) -> UIView {
         let badge = UILabel()
         badge.text = " \(BenchmarkStrings.recommendation(result.recommended)) "
-        badge.font = .systemFont(ofSize: 22, weight: .black)
+        badge.font = .systemFont(ofSize: 22, weight: .bold)
         badge.textColor = .black
         badge.backgroundColor = DesignTokens.Color.accent
         badge.layer.cornerRadius = DesignTokens.Radius.badge
@@ -461,7 +460,9 @@ final class PFTBenchmarkViewController: UIViewController {
         row.isLayoutMarginsRelativeArrangement = true
         row.layoutMargins = UIEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
         row.backgroundColor = DesignTokens.Color.surface
-        row.layer.cornerRadius = 0
+        row.layer.cornerRadius = 14
+        row.layer.cornerCurve = .continuous
+        row.clipsToBounds = true
         return row
     }
 

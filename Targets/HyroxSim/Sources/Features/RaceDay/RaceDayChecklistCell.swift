@@ -92,7 +92,7 @@ final class RaceDayChecklistCell: UITableViewCell {
         evidenceLabel.textColor = DesignTokens.Color.textSecondary
         evidenceLabel.numberOfLines = 0
 
-        penaltyBadge.font = .systemFont(ofSize: 10, weight: .black)
+        penaltyBadge.font = .systemFont(ofSize: 10, weight: .bold)
         penaltyBadge.textColor = DesignTokens.Color.accent
         penaltyBadge.backgroundColor = DesignTokens.Color.accentGlow
         penaltyBadge.layer.cornerCurve = .continuous

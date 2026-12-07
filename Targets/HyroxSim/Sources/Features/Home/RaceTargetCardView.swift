@@ -102,7 +102,7 @@ final class RaceTargetCardView: UIControl {
         dDayPill.layer.shadowRadius = 8
         dDayPill.layer.shadowOffset = .zero
 
-        dDayLabel.font = DesignTokens.Font.number(14, weight: .black)
+        dDayLabel.font = DesignTokens.Font.number(14, weight: .bold)
         dDayLabel.textColor = DesignTokens.Color.accent
         dDayLabel.textAlignment = .center
         dDayLabel.translatesAutoresizingMaskIntoConstraints = false
