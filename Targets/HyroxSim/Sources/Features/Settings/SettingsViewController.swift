@@ -36,11 +36,17 @@ final class SettingsViewController: UIViewController {
 
     private var garminStatusLabel: UILabel?
     private var garminDisconnectRow: UIView?
+    private var themeButtons: [(theme: AppTheme, button: UIButton, checkIcon: UIImageView, titleLabel: UILabel)] = []
+    private var iconPreviewTiles: [(id: String, title: String, subtitle: String, imageView: UIImageView, container: UIView, badgeLabel: UILabel)] = []
+    private let iconPreviewCaptionLabel = UILabel()
+    private var selectedIconPreviewId = "volt"
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignTokens.Color.background
         title = HyroxSimStrings.Localizable.Settings.title
+        applyDarkNavBarAppearance()
+        navigationItem.largeTitleDisplayMode = .always
         setupLayout()
         buildContent()
         observeGarminConnection()
@@ -50,6 +56,7 @@ final class SettingsViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshGarminStatus()
+        refreshThemeUI()
     }
 
     /// 상태가 바뀔 때마다 화면을 갱신한다. 예전에는 화면에 들어올 때 한 번만
@@ -131,7 +138,8 @@ final class SettingsViewController: UIViewController {
             title: HyroxSimStrings.Localizable.Settings.Row.garmin,
             subtitle: HyroxSimStrings.Localizable.Settings.Row.Garmin.Subtitle.notPaired,
             icon: "applewatch.radiowaves.left.and.right",
-            action: #selector(garminTapped)
+            action: #selector(garminTapped),
+            tintColor: DesignTokens.Color.runAccent
         )
         if let subtitleLabel = garminRow.viewWithTag(Tags.garminSubtitle) as? UILabel {
             garminStatusLabel = subtitleLabel
@@ -151,12 +159,16 @@ final class SettingsViewController: UIViewController {
         contentStack.addArrangedSubview(makeSectionHeader(HyroxSimStrings.Localizable.Settings.Section.workout))
         contentStack.addArrangedSubview(makeVoiceGuideRow())
 
+        contentStack.addArrangedSubview(makeSectionHeader("THEME & ICON · 테마 & 앱 아이콘"))
+        contentStack.addArrangedSubview(makeThemeAndIconCard())
+
         contentStack.addArrangedSubview(makeSectionHeader(HyroxSimStrings.Localizable.Settings.Section.backup))
         let exportRow = makeActionRow(
             title: HyroxSimStrings.Localizable.Settings.Row.Backup.export,
             subtitle: HyroxSimStrings.Localizable.Settings.Row.Backup.exportSubtitle,
             icon: "square.and.arrow.up",
-            action: #selector(exportBackupTapped)
+            action: #selector(exportBackupTapped),
+            tintColor: DesignTokens.Color.success
         )
         exportRow.accessibilityIdentifier = "settings.backup.export"
         backupExportRow = exportRow
@@ -165,35 +177,41 @@ final class SettingsViewController: UIViewController {
             title: HyroxSimStrings.Localizable.Settings.Row.Backup.import,
             subtitle: HyroxSimStrings.Localizable.Settings.Row.Backup.importSubtitle,
             icon: "square.and.arrow.down",
-            action: #selector(importBackupTapped)
+            action: #selector(importBackupTapped),
+            tintColor: DesignTokens.Color.success
         )
         importRow.accessibilityIdentifier = "settings.backup.import"
         contentStack.addArrangedSubview(importRow)
 
+        let indigoViolet = UIColor(red: 0.65, green: 0.55, blue: 0.98, alpha: 1)
         contentStack.addArrangedSubview(makeSectionHeader(HyroxSimStrings.Localizable.Settings.Section.about))
         contentStack.addArrangedSubview(makeActionRow(
             title: HyroxSimStrings.Localizable.Settings.Row.github,
             subtitle: HyroxSimStrings.Localizable.Settings.Row.Github.subtitle,
             icon: "chevron.left.forwardslash.chevron.right",
-            action: #selector(githubTapped)
+            action: #selector(githubTapped),
+            tintColor: indigoViolet
         ))
         contentStack.addArrangedSubview(makeActionRow(
             title: HyroxSimStrings.Localizable.Settings.Row.fitboost,
             subtitle: HyroxSimStrings.Localizable.Settings.Row.Fitboost.subtitle,
             icon: "dumbbell",
-            action: #selector(fitBoostTapped)
+            action: #selector(fitBoostTapped),
+            tintColor: DesignTokens.Color.roxZoneAccent
         ))
         contentStack.addArrangedSubview(makeActionRow(
             title: HyroxSimStrings.Localizable.Settings.Row.opensource,
             subtitle: nil,
             icon: "doc.text",
-            action: #selector(openSourceTapped)
+            action: #selector(openSourceTapped),
+            tintColor: DesignTokens.Color.runAccent
         ))
         contentStack.addArrangedSubview(makeActionRow(
             title: HyroxSimStrings.Localizable.Settings.Row.version,
             subtitle: Self.appVersionString,
             icon: "info.circle",
-            action: nil
+            action: nil,
+            tintColor: DesignTokens.Color.textSecondary
         ))
 
         contentStack.addArrangedSubview(makeFooterNotice(
@@ -250,23 +268,21 @@ final class SettingsViewController: UIViewController {
     private let voiceSwitch = UISwitch()
 
     private func makeVoiceGuideRow() -> UIView {
-        let row = makeActionRow(
-            title: HyroxSimStrings.Localizable.Settings.Row.voiceGuide,
-            subtitle: HyroxSimStrings.Localizable.Settings.Row.VoiceGuide.subtitle,
-            icon: "speaker.wave.2",
-            action: nil
-        )
         voiceSwitch.onTintColor = DesignTokens.Color.accent
         voiceSwitch.isOn = VoiceGuide.isEnabled && PremiumAccess.gate().allows(.voiceGuide)
         voiceSwitch.accessibilityIdentifier = "settings.voiceGuide"
         voiceSwitch.addTarget(self, action: #selector(voiceSwitchChanged), for: .valueChanged)
-        voiceSwitch.translatesAutoresizingMaskIntoConstraints = false
-        row.addSubview(voiceSwitch)
-        NSLayoutConstraint.activate([
-            voiceSwitch.centerYAnchor.constraint(equalTo: row.centerYAnchor),
-            voiceSwitch.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -(hMargin + 16))
-        ])
-        return row
+        voiceSwitch.setContentHuggingPriority(.required, for: .horizontal)
+        voiceSwitch.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        return makeActionRow(
+            title: HyroxSimStrings.Localizable.Settings.Row.voiceGuide,
+            subtitle: HyroxSimStrings.Localizable.Settings.Row.VoiceGuide.subtitle,
+            icon: "speaker.wave.2",
+            action: nil,
+            tintColor: DesignTokens.Color.roxZoneAccent,
+            trailingAccessory: voiceSwitch
+        )
     }
 
     @objc private func voiceSwitchChanged() {
@@ -313,16 +329,16 @@ final class SettingsViewController: UIViewController {
     private func makeSectionHeader(_ title: String) -> UIView {
         let container = UIView()
         let label = UILabel()
-        label.text = title
-        label.font = .systemFont(ofSize: 11, weight: .bold)
-        label.textColor = DesignTokens.Color.accent
+        label.font = DesignTokens.Font.wide(10.5, weight: .heavy)
+        label.textColor = DesignTokens.Color.textSecondary
+        label.setTracked(title.uppercased(), kern: 1.3)
         label.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(label)
         NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
+            label.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: hMargin),
             label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -hMargin),
-            label.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4)
+            label.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -2)
         ])
         return container
     }
@@ -332,13 +348,18 @@ final class SettingsViewController: UIViewController {
         subtitle: String?,
         icon: String,
         action: Selector?,
-        tintColor: UIColor = DesignTokens.Color.accent
+        tintColor: UIColor = DesignTokens.Color.accent,
+        trailingAccessory: UIView? = nil
     ) -> UIView {
         let container = UIView()
 
         let card = UIView()
-        card.backgroundColor = DesignTokens.Color.surface
-        card.layer.cornerRadius = DesignTokens.Radius.card
+        card.backgroundColor = UIColor(red: 0.075, green: 0.086, blue: 0.125, alpha: 1) // #131620
+        card.layer.cornerRadius = 20
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        card.clipsToBounds = true
         card.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(card)
         NSLayoutConstraint.activate([
@@ -348,11 +369,21 @@ final class SettingsViewController: UIViewController {
             card.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
 
-        let iconView = UIImageView(image: UIImage(systemName: icon))
+        let iconPod = UIView()
+        iconPod.backgroundColor = tintColor.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 10
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let iconView = UIImageView(image: UIImage(
+            systemName: icon,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        ))
         iconView.tintColor = tintColor
         iconView.contentMode = .scaleAspectFit
         iconView.translatesAutoresizingMaskIntoConstraints = false
-        iconView.setContentHuggingPriority(.required, for: .horizontal)
+        iconPod.addSubview(iconView)
 
         let titleLabel = UILabel()
         titleLabel.text = title
@@ -371,17 +402,25 @@ final class SettingsViewController: UIViewController {
         textStack.spacing = 2
 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
         chevron.tintColor = DesignTokens.Color.textTertiary
         chevron.contentMode = .scaleAspectFit
         chevron.setContentHuggingPriority(.required, for: .horizontal)
-        chevron.isHidden = action == nil
+        chevron.isHidden = action == nil || trailingAccessory != nil
 
-        let row = UIStackView(arrangedSubviews: [iconView, textStack, chevron])
+        var arranged: [UIView] = [iconPod, textStack]
+        if let trailingAccessory {
+            arranged.append(trailingAccessory)
+        } else {
+            arranged.append(chevron)
+        }
+
+        let row = UIStackView(arrangedSubviews: arranged)
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = 14
         row.isLayoutMarginsRelativeArrangement = true
-        row.directionalLayoutMargins = .init(top: 14, leading: 16, bottom: 14, trailing: 16)
+        row.directionalLayoutMargins = .init(top: 14, leading: 14, bottom: 14, trailing: 14)
         row.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(row)
         NSLayoutConstraint.activate([
@@ -389,8 +428,12 @@ final class SettingsViewController: UIViewController {
             row.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             row.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 22),
-            iconView.heightAnchor.constraint(equalToConstant: 22)
+            iconPod.widthAnchor.constraint(equalToConstant: 36),
+            iconPod.heightAnchor.constraint(equalToConstant: 36),
+            iconView.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 18),
+            iconView.heightAnchor.constraint(equalToConstant: 18)
         ])
 
         if let action {
@@ -424,5 +467,307 @@ final class SettingsViewController: UIViewController {
         let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "—"
         let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "—"
         return "\(version) (\(build))"
+    }
+
+    // MARK: - Theme & App Icon Card
+
+    private func makeThemeAndIconCard() -> UIView {
+        let container = UIView()
+
+        let card = UIView()
+        card.backgroundColor = DesignTokens.Color.surface
+        card.layer.cornerRadius = 20
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        card.clipsToBounds = true
+        card.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(card)
+        NSLayoutConstraint.activate([
+            card.topAnchor.constraint(equalTo: container.topAnchor),
+            card.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: hMargin),
+            card.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -hMargin),
+            card.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+
+        let themeTitle = UILabel()
+        themeTitle.text = "프로 포인트 컬러 테마"
+        themeTitle.font = .systemFont(ofSize: 13, weight: .bold)
+        themeTitle.textColor = .white
+
+        let themeGrid = makeThemeChipsGrid()
+
+        let divider = UIView()
+        divider.backgroundColor = DesignTokens.Color.borderSubtle
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        divider.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
+
+        let iconTitle = UILabel()
+        iconTitle.text = "앱 아이콘 컨셉 프리뷰"
+        iconTitle.font = .systemFont(ofSize: 13, weight: .bold)
+        iconTitle.textColor = .white
+
+        let iconRow = makeIconPreviewRow()
+
+        iconPreviewCaptionLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        iconPreviewCaptionLabel.textColor = DesignTokens.Color.textSecondary
+        iconPreviewCaptionLabel.numberOfLines = 0
+
+        let stack = UIStackView(arrangedSubviews: [
+            themeTitle,
+            themeGrid,
+            divider,
+            iconTitle,
+            iconRow,
+            iconPreviewCaptionLabel
+        ])
+        stack.axis = .vertical
+        stack.spacing = 12
+        stack.setCustomSpacing(14, after: themeGrid)
+        stack.setCustomSpacing(14, after: divider)
+        stack.setCustomSpacing(8, after: iconRow)
+        stack.isLayoutMarginsRelativeArrangement = true
+        stack.directionalLayoutMargins = .init(top: 16, leading: 16, bottom: 16, trailing: 16)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: card.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor)
+        ])
+
+        refreshThemeUI()
+        refreshIconPreviewUI()
+        return container
+    }
+
+    private func makeThemeChipsGrid() -> UIView {
+        themeButtons.removeAll()
+        let themes = AppTheme.allCases
+        let topRow = UIStackView()
+        topRow.axis = .horizontal
+        topRow.spacing = 8
+        topRow.distribution = .fillEqually
+
+        let bottomRow = UIStackView()
+        bottomRow.axis = .horizontal
+        bottomRow.spacing = 8
+        bottomRow.distribution = .fillEqually
+
+        for (index, theme) in themes.enumerated() {
+            let chip = makeThemeChip(for: theme, tag: index)
+            if index < 2 {
+                topRow.addArrangedSubview(chip)
+            } else {
+                bottomRow.addArrangedSubview(chip)
+            }
+        }
+
+        let grid = UIStackView(arrangedSubviews: [topRow, bottomRow])
+        grid.axis = .vertical
+        grid.spacing = 8
+        return grid
+    }
+
+    private func makeThemeChip(for theme: AppTheme, tag: Int) -> UIButton {
+        let button = UIButton(type: .custom)
+        button.tag = tag
+        button.accessibilityIdentifier = "settings.theme.\(theme.rawValue)"
+        button.backgroundColor = DesignTokens.Color.surfaceElevated
+        button.layer.cornerRadius = 14
+        button.layer.cornerCurve = .continuous
+        button.layer.borderWidth = 1
+        button.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        button.addTarget(self, action: #selector(themeChipTapped(_:)), for: .touchUpInside)
+
+        let swatch = UIView()
+        swatch.backgroundColor = theme.accentColor
+        swatch.layer.cornerRadius = 7
+        swatch.isUserInteractionEnabled = false
+        swatch.translatesAutoresizingMaskIntoConstraints = false
+
+        let nameLabel = UILabel()
+        nameLabel.text = theme.displayName
+        nameLabel.font = .systemFont(ofSize: 11, weight: .bold)
+        nameLabel.textColor = .white
+        nameLabel.adjustsFontSizeToFitWidth = true
+        nameLabel.minimumScaleFactor = 0.8
+        nameLabel.isUserInteractionEnabled = false
+
+        let subLabel = UILabel()
+        subLabel.text = theme.localizedSubtitle
+        subLabel.font = .systemFont(ofSize: 10, weight: .medium)
+        subLabel.textColor = DesignTokens.Color.textSecondary
+        subLabel.isUserInteractionEnabled = false
+
+        let labelStack = UIStackView(arrangedSubviews: [nameLabel, subLabel])
+        labelStack.axis = .vertical
+        labelStack.spacing = 1
+        labelStack.isUserInteractionEnabled = false
+
+        let check = UIImageView(image: UIImage(
+            systemName: "checkmark.circle.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold)
+        ))
+        check.tintColor = theme.accentColor
+        check.contentMode = .scaleAspectFit
+        check.isUserInteractionEnabled = false
+        check.setContentHuggingPriority(.required, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [swatch, labelStack, check])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 8
+        row.isUserInteractionEnabled = false
+        row.isLayoutMarginsRelativeArrangement = true
+        row.directionalLayoutMargins = .init(top: 10, leading: 10, bottom: 10, trailing: 10)
+        row.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(row)
+        NSLayoutConstraint.activate([
+            swatch.widthAnchor.constraint(equalToConstant: 14),
+            swatch.heightAnchor.constraint(equalToConstant: 14),
+            row.topAnchor.constraint(equalTo: button.topAnchor),
+            row.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: button.trailingAnchor),
+            row.bottomAnchor.constraint(equalTo: button.bottomAnchor)
+        ])
+
+        themeButtons.append((theme: theme, button: button, checkIcon: check, titleLabel: nameLabel))
+        return button
+    }
+
+    private func makeIconPreviewRow() -> UIView {
+        iconPreviewTiles.removeAll()
+        let specs: [(id: String, title: String, subtitle: String, imageName: String, badge: String)] = [
+            ("volt", "APEX VOLT", "기본 적용 · 볼트 골드", "IconPreviewVolt", "ACTIVE"),
+            ("cyan", "KINTEX CYAN", "아레나 시안 에디션", "IconPreviewCyan", "CONCEPT"),
+            ("titanium", "STEALTH", "스텔스 티타늄", "IconPreviewTitanium", "CONCEPT")
+        ]
+
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.spacing = 10
+        row.distribution = .fillEqually
+
+        for (index, spec) in specs.enumerated() {
+            let tile = UIView()
+            tile.backgroundColor = DesignTokens.Color.surfaceDeep
+            tile.layer.cornerRadius = 14
+            tile.layer.cornerCurve = .continuous
+            tile.layer.borderWidth = 1
+            tile.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+            tile.tag = index
+            tile.isUserInteractionEnabled = true
+            tile.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(iconPreviewTapped(_:))))
+
+            let imageView = UIImageView(image: UIImage(named: spec.imageName))
+            imageView.contentMode = .scaleAspectFill
+            imageView.layer.cornerRadius = 13
+            imageView.layer.cornerCurve = .continuous
+            imageView.layer.borderWidth = 0.5
+            imageView.layer.borderColor = DesignTokens.Color.borderStrong.cgColor
+            imageView.clipsToBounds = true
+            imageView.translatesAutoresizingMaskIntoConstraints = false
+
+            let titleLabel = UILabel()
+            titleLabel.text = spec.title
+            titleLabel.font = .systemFont(ofSize: 10, weight: .bold)
+            titleLabel.textColor = .white
+            titleLabel.textAlignment = .center
+            titleLabel.adjustsFontSizeToFitWidth = true
+            titleLabel.minimumScaleFactor = 0.8
+
+            let badgeLabel = UILabel()
+            badgeLabel.text = spec.badge
+            badgeLabel.font = DesignTokens.Font.wide(8.5, weight: .heavy)
+            badgeLabel.textAlignment = .center
+
+            let stack = UIStackView(arrangedSubviews: [imageView, titleLabel, badgeLabel])
+            stack.axis = .vertical
+            stack.alignment = .center
+            stack.spacing = 6
+            stack.isLayoutMarginsRelativeArrangement = true
+            stack.directionalLayoutMargins = .init(top: 10, leading: 6, bottom: 10, trailing: 6)
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            tile.addSubview(stack)
+            NSLayoutConstraint.activate([
+                imageView.widthAnchor.constraint(equalToConstant: 54),
+                imageView.heightAnchor.constraint(equalToConstant: 54),
+                stack.topAnchor.constraint(equalTo: tile.topAnchor),
+                stack.leadingAnchor.constraint(equalTo: tile.leadingAnchor),
+                stack.trailingAnchor.constraint(equalTo: tile.trailingAnchor),
+                stack.bottomAnchor.constraint(equalTo: tile.bottomAnchor)
+            ])
+
+            row.addArrangedSubview(tile)
+            iconPreviewTiles.append((
+                id: spec.id,
+                title: spec.title,
+                subtitle: spec.subtitle,
+                imageView: imageView,
+                container: tile,
+                badgeLabel: badgeLabel
+            ))
+        }
+        return row
+    }
+
+    @objc private func themeChipTapped(_ sender: UIButton) {
+        let themes = AppTheme.allCases
+        guard sender.tag >= 0, sender.tag < themes.count else { return }
+        AppThemeManager.shared.current = themes[sender.tag]
+        refreshThemeUI()
+        refreshIconPreviewUI()
+    }
+
+    @objc private func iconPreviewTapped(_ gesture: UITapGestureRecognizer) {
+        guard let index = gesture.view?.tag, index >= 0, index < iconPreviewTiles.count else { return }
+        selectedIconPreviewId = iconPreviewTiles[index].id
+        refreshIconPreviewUI()
+    }
+
+    private func refreshThemeUI() {
+        let current = AppThemeManager.shared.current
+        for item in themeButtons {
+            let isSelected = item.theme == current
+            item.button.backgroundColor = isSelected
+                ? item.theme.accentGlowColor
+                : DesignTokens.Color.surfaceElevated
+            item.button.layer.borderColor = (isSelected
+                ? item.theme.accentColor.withAlphaComponent(0.75)
+                : DesignTokens.Color.borderSubtle).cgColor
+            item.checkIcon.isHidden = !isSelected
+            item.titleLabel.textColor = isSelected ? item.theme.accentColor : .white
+        }
+        voiceSwitch.onTintColor = current.accentColor
+        tabBarController?.tabBar.tintColor = current.accentColor
+        navigationController?.navigationBar.tintColor = current.accentColor
+        view.window?.tintColor = current.accentColor
+        applyDarkNavBarAppearance()
+    }
+
+    private func refreshIconPreviewUI() {
+        let accent = DesignTokens.Color.accent
+        for item in iconPreviewTiles {
+            let isSelected = item.id == selectedIconPreviewId
+            item.container.layer.borderColor = (isSelected
+                ? accent.withAlphaComponent(0.75)
+                : DesignTokens.Color.borderSubtle).cgColor
+            item.container.backgroundColor = isSelected
+                ? DesignTokens.Color.surfaceElevated
+                : DesignTokens.Color.surfaceDeep
+            item.badgeLabel.textColor = item.id == "volt"
+                ? accent
+                : (isSelected ? .white : DesignTokens.Color.textTertiary)
+        }
+
+        if let active = iconPreviewTiles.first(where: { $0.id == selectedIconPreviewId }) {
+            if active.id == "volt" {
+                iconPreviewCaptionLabel.text = "현재 적용된 앱 아이콘: \(active.title) (\(active.subtitle))"
+            } else {
+                iconPreviewCaptionLabel.text = "미리보기: \(active.title) · \(active.subtitle) (홈 화면 기본 아이콘은 APEX VOLT 적용)"
+            }
+        }
     }
 }

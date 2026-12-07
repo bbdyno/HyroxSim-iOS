@@ -37,7 +37,7 @@ struct WorkoutControlBar: View {
             )
             let current = point(along: progress, from: start, to: end)
             let isActive = isEngaged || progress > 0
-            let slideAccent = isLastSegment ? Color.green : accentColor
+            let slideAccent = isLastSegment ? WatchTheme.emerald : accentColor
 
             ZStack {
                 // Idle hint — knob 근처 짧은 트랙만 표시하여 드래그 방향 인지
@@ -48,7 +48,7 @@ struct WorkoutControlBar: View {
                         path.addLine(to: hintEnd)
                     }
                     .stroke(
-                        slideAccent.opacity(0.12),
+                        slideAccent.opacity(0.22),
                         style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round)
                     )
                 }
@@ -60,7 +60,7 @@ struct WorkoutControlBar: View {
                         path.addLine(to: end)
                     }
                     .stroke(
-                        slideAccent.opacity(0.12),
+                        slideAccent.opacity(0.18),
                         style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round)
                     )
 
@@ -70,20 +70,22 @@ struct WorkoutControlBar: View {
                         path.addLine(to: current)
                     }
                     .stroke(
-                        Color.white.opacity(0.28),
+                        slideAccent.opacity(0.7),
                         style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)
                     )
 
                     // 도착지 원
                     Circle()
-                        .strokeBorder(slideAccent.opacity(0.55), lineWidth: 2)
-                        .background(Circle().fill(slideAccent.opacity(0.10)))
+                        .strokeBorder(slideAccent.opacity(0.65), lineWidth: 1.5)
+                        .background(Circle().fill(slideAccent.opacity(0.14)))
                         .frame(width: knobSize, height: knobSize)
                         .position(end)
                 }
 
                 knobView(
                     symbolName: isLastSegment ? "checkmark" : "arrow.up.right",
+                    accent: slideAccent,
+                    isActive: isActive,
                     current: current
                 )
                 .gesture(
@@ -138,16 +140,25 @@ struct WorkoutControlBar: View {
         .accessibilityLabel(isLastSegment ? "Slide to finish workout" : "Slide to next segment")
     }
 
-    private func knobView(symbolName: String, current: CGPoint) -> some View {
+    private func knobView(
+        symbolName: String,
+        accent: Color,
+        isActive: Bool,
+        current: CGPoint
+    ) -> some View {
         Circle()
-            .fill(.white)
+            .fill(isActive ? accent : WatchTheme.surfaceElevated)
+            .overlay {
+                Circle()
+                    .strokeBorder(accent.opacity(isActive ? 0.9 : 0.45), lineWidth: 1)
+            }
             .overlay {
                 Image(systemName: symbolName)
                     .font(.system(size: 14, weight: .black))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(isActive ? .black : .white)
             }
             .frame(width: knobSize, height: knobSize)
-            .shadow(color: .black.opacity(0.22), radius: 3, y: 1)
+            .shadow(color: accent.opacity(isActive ? 0.4 : 0.15), radius: 5, y: 1)
             .position(current)
     }
 
@@ -181,41 +192,77 @@ struct WorkoutControlBar: View {
 
 struct WorkoutActionPage: View {
     let isPaused: Bool
+    var isLastSegment: Bool = false
+    var accentColor: Color = WatchTheme.voltGold
     let onTogglePause: () -> Void
+    var onAdvance: (() -> Void)? = nil
     let onEnd: () -> Void
 
     @State private var showEndConfirmation = false
 
-    var body: some View {
-        VStack(spacing: 20) {
-            Spacer(minLength: 20)
+    private var phaseTint: Color {
+        isLastSegment ? WatchTheme.emerald : accentColor
+    }
 
-            HStack(spacing: 16) {
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer(minLength: 8)
+
+            if let onAdvance {
+                Button(action: onAdvance) {
+                    HStack(spacing: 6) {
+                        Image(systemName: isLastSegment ? "checkmark" : "forward.end.fill")
+                            .font(.system(size: 13, weight: .black))
+                        Text(isLastSegment ? "Finish" : "Next Segment")
+                            .font(.system(size: 13, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(phaseTint)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(phaseTint.opacity(0.18)))
+                    .overlay {
+                        Capsule().strokeBorder(phaseTint.opacity(0.45), lineWidth: 0.5)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 14) {
                 actionCircleButton(
                     title: isPaused ? "Resume" : "Pause",
                     systemName: isPaused ? "play.fill" : "pause.fill",
-                    fill: Color.white.opacity(0.1),
+                    fill: WatchTheme.surfaceElevated,
+                    rim: WatchTheme.rimSubtle,
+                    iconColor: .white,
                     action: onTogglePause
                 )
 
                 actionCircleButton(
                     title: "End",
                     systemName: "xmark",
-                    fill: Color.red.opacity(0.24),
+                    fill: WatchTheme.destructiveSoft.opacity(0.20),
+                    rim: WatchTheme.destructiveSoft.opacity(0.42),
+                    iconColor: WatchTheme.destructiveSoft,
                     action: { showEndConfirmation = true }
                 )
             }
 
             Text(HyroxSimWatchStrings.Localizable.Workout.swipeBackHint)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white.opacity(0.34))
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(WatchTheme.textTertiary)
 
-            Spacer()
+            Spacer(minLength: 4)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.ignoresSafeArea())
-        .confirmationDialog(HyroxSimWatchStrings.Localizable.Button.endWorkout, isPresented: $showEndConfirmation, titleVisibility: .visible) {
+        .background(WatchTheme.backgroundOLED.ignoresSafeArea())
+        .confirmationDialog(
+            HyroxSimWatchStrings.Localizable.Button.endWorkout,
+            isPresented: $showEndConfirmation,
+            titleVisibility: .visible
+        ) {
             Button(role: .destructive, action: onEnd) {
                 Text(HyroxSimWatchStrings.Localizable.Button.endWorkout)
             }
@@ -231,21 +278,23 @@ struct WorkoutActionPage: View {
         title: String,
         systemName: String,
         fill: Color,
+        rim: Color,
+        iconColor: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 ZStack {
                     Circle().fill(fill)
-                    Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1.5)
+                    Circle().strokeBorder(rim, lineWidth: 0.5)
                     Image(systemName: systemName)
-                        .font(.system(size: 18, weight: .black))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 17, weight: .black))
+                        .foregroundStyle(iconColor)
                 }
-                .frame(width: 72, height: 72)
+                .frame(width: 62, height: 62)
 
                 Text(title)
-                    .font(.system(size: 11, weight: .black))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
             }
         }

@@ -62,12 +62,13 @@ final class HistoryViewController: UIViewController {
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = DesignTokens.Color.background
         tableView.separatorStyle = .none
+        tableView.contentInset = UIEdgeInsets(top: 8, left: 0, bottom: 24, right: 0)
         tableView.dataSource = self
         tableView.delegate = self
         tableView.register(HistoryCardCell.self, forCellReuseIdentifier: HistoryCardCell.reuseId)
         tableView.register(HistoryLockedCell.self, forCellReuseIdentifier: HistoryLockedCell.reuseId)
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 88
+        tableView.estimatedRowHeight = 98
         view.addSubview(tableView)
 
         NSLayoutConstraint.activate([
@@ -181,36 +182,70 @@ private final class HistoryLockedCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = .clear
+        contentView.backgroundColor = .clear
         selectionStyle = .none
         accessibilityIdentifier = "history.locked"
 
         let box = UIView()
-        box.layer.borderWidth = 1
-        box.layer.borderColor = DesignTokens.Color.accent.cgColor
+        box.backgroundColor = UIColor(red: 0.075, green: 0.086, blue: 0.125, alpha: 1) // #131620
+        box.layer.cornerRadius = 18
+        box.layer.cornerCurve = .continuous
+        box.layer.borderWidth = 0.5
+        box.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        box.clipsToBounds = true
         box.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(box)
 
-        titleLabel.font = DesignTokens.Font.wide(14, weight: .heavy)
+        let iconPod = UIView()
+        iconPod.backgroundColor = DesignTokens.Color.accent.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 10
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let lockIcon = UIImageView(image: UIImage(
+            systemName: "lock.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)
+        ))
+        lockIcon.tintColor = DesignTokens.Color.accent
+        lockIcon.contentMode = .scaleAspectFit
+        lockIcon.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(lockIcon)
+
+        titleLabel.font = DesignTokens.Font.wide(13.5, weight: .heavy)
         titleLabel.textColor = DesignTokens.Color.accent
         titleLabel.numberOfLines = 0
-        detailLabel.font = .systemFont(ofSize: 12.5)
+        detailLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
         detailLabel.textColor = DesignTokens.Color.textSecondary
         detailLabel.numberOfLines = 0
 
-        let stack = UIStackView(arrangedSubviews: [titleLabel, detailLabel])
-        stack.axis = .vertical
-        stack.spacing = 4
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(stack)
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, detailLabel])
+        textStack.axis = .vertical
+        textStack.spacing = 4
+
+        let row = UIStackView(arrangedSubviews: [iconPod, textStack])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 12
+        row.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(row)
         NSLayoutConstraint.activate([
-            box.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
+            box.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
             box.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             box.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
-            box.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
-            stack.topAnchor.constraint(equalTo: box.topAnchor, constant: 14),
-            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
-            stack.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -14)
+            box.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6),
+
+            iconPod.widthAnchor.constraint(equalToConstant: 36),
+            iconPod.heightAnchor.constraint(equalToConstant: 36),
+            lockIcon.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            lockIcon.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+            lockIcon.widthAnchor.constraint(equalToConstant: 16),
+            lockIcon.heightAnchor.constraint(equalToConstant: 16),
+
+            row.topAnchor.constraint(equalTo: box.topAnchor, constant: 14),
+            row.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
+            row.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -14)
         ])
     }
 
@@ -231,9 +266,11 @@ private final class HistoryCardCell: UITableViewCell {
 
     private let cardView = UIView()
     private let divisionLabel = UILabel()
+    private let courseBadge = TacticalPillBadge()
     private let timeLabel = UILabel()
     private let dateLabel = UILabel()
     private let stationsLabel = UILabel()
+    private let stripView = SegmentStripView(cellHeight: 5)
     private let chevron = UIImageView()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -249,21 +286,26 @@ private final class HistoryCardCell: UITableViewCell {
         contentView.backgroundColor = .clear
         selectionStyle = .none
 
-        cardView.backgroundColor = DesignTokens.Color.surface
-        cardView.layer.cornerRadius = 0
+        cardView.backgroundColor = UIColor(red: 0.075, green: 0.086, blue: 0.125, alpha: 1) // #131620
+        cardView.layer.cornerRadius = 18
+        cardView.layer.cornerCurve = .continuous
+        cardView.layer.borderWidth = 0.5
+        cardView.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        cardView.clipsToBounds = true
         cardView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(cardView)
         NSLayoutConstraint.activate([
-            cardView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+            cardView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
             cardView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             cardView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
-            cardView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4)
+            cardView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6)
         ])
 
         divisionLabel.font = .systemFont(ofSize: 15, weight: .bold)
         divisionLabel.textColor = .white
+        divisionLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .bold)
+        timeLabel.font = DesignTokens.Font.number(24, weight: .black)
         timeLabel.textColor = DesignTokens.Color.accent
 
         dateLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -273,23 +315,39 @@ private final class HistoryCardCell: UITableViewCell {
         stationsLabel.textColor = DesignTokens.Color.textSecondary
 
         chevron.image = UIImage(systemName: "chevron.right")
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
         chevron.tintColor = DesignTokens.Color.textTertiary
         chevron.setContentHuggingPriority(.required, for: .horizontal)
 
-        let textStack = UIStackView(arrangedSubviews: [divisionLabel, timeLabel, stationsLabel, dateLabel])
-        textStack.axis = .vertical
-        textStack.spacing = 2
+        let headerRow = UIStackView(arrangedSubviews: [divisionLabel, courseBadge, UIView()])
+        headerRow.axis = .horizontal
+        headerRow.alignment = .center
+        headerRow.spacing = 8
 
-        let hStack = UIStackView(arrangedSubviews: [textStack, chevron])
-        hStack.alignment = .center
-        hStack.spacing = 12
-        hStack.translatesAutoresizingMaskIntoConstraints = false
-        cardView.addSubview(hStack)
+        let metaRow = UIStackView(arrangedSubviews: [stationsLabel, UIView(), dateLabel])
+        metaRow.axis = .horizontal
+        metaRow.alignment = .center
+        metaRow.spacing = 8
+
+        let textStack = UIStackView(arrangedSubviews: [headerRow, timeLabel, metaRow])
+        textStack.axis = .vertical
+        textStack.spacing = 4
+        textStack.setCustomSpacing(4, after: timeLabel)
+
+        let topRow = UIStackView(arrangedSubviews: [textStack, chevron])
+        topRow.alignment = .center
+        topRow.spacing = 12
+
+        let mainStack = UIStackView(arrangedSubviews: [topRow, stripView])
+        mainStack.axis = .vertical
+        mainStack.spacing = 10
+        mainStack.translatesAutoresizingMaskIntoConstraints = false
+        cardView.addSubview(mainStack)
         NSLayoutConstraint.activate([
-            hStack.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 14),
-            hStack.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: 16),
-            hStack.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -16),
-            hStack.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -14)
+            mainStack.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 14),
+            mainStack.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: 16),
+            mainStack.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -16),
+            mainStack.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -14)
         ])
     }
 
@@ -298,5 +356,24 @@ private final class HistoryCardCell: UITableViewCell {
         timeLabel.text = DurationFormatter.hms(workout.totalDuration)
         stationsLabel.text = "\(workout.stationSegments.count) stations · \(workout.segments.count) segments"
         dateLabel.text = RelativeDateFormatter.short(workout.finishedAt)
+        if workout.isStandardHyroxCourse {
+            courseBadge.configure(
+                text: "OFFICIAL 8KM",
+                foreground: DesignTokens.Color.accent,
+                background: DesignTokens.Color.accent.withAlphaComponent(0.14),
+                border: nil
+            )
+        } else {
+            courseBadge.configure(
+                text: "CUSTOM",
+                foreground: DesignTokens.Color.textSecondary,
+                background: UIColor(white: 1.0, alpha: 0.08),
+                border: nil
+            )
+        }
+
+        let cells = SegmentStripView.cells(for: workout)
+        stripView.cells = cells
+        stripView.isHidden = cells.isEmpty
     }
 }

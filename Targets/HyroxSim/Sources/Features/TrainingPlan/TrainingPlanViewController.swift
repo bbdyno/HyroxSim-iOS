@@ -96,14 +96,33 @@ final class TrainingPlanViewController: UIViewController {
         add(intro, spacing: 18)
 
         for week in plan.weeks {
-            add(hairline(), spacing: 0)
-            add(makeWeekHeader(week), spacing: 0)
+            add(makeWeekHeader(week), spacing: 8)
+            let weekCard = UIView()
+            weekCard.backgroundColor = DesignTokens.Color.surface
+            weekCard.layer.cornerRadius = 20
+            weekCard.layer.cornerCurve = .continuous
+            weekCard.layer.borderWidth = 0.5
+            weekCard.layer.borderColor = (week.index == 0
+                ? DesignTokens.Color.borderStrong
+                : DesignTokens.Color.borderSubtle).cgColor
+            weekCard.clipsToBounds = true
+
+            let itemsStack = UIStackView()
+            itemsStack.axis = .vertical
+            itemsStack.spacing = 2
+            itemsStack.translatesAutoresizingMaskIntoConstraints = false
             for item in week.items {
-                add(makeItemRow(item, isCurrentWeek: week.index == 0), spacing: 0)
+                itemsStack.addArrangedSubview(makeItemRow(item, isCurrentWeek: week.index == 0))
             }
-            contentStack.setCustomSpacing(10, after: contentStack.arrangedSubviews.last!)
+            weekCard.addSubview(itemsStack)
+            NSLayoutConstraint.activate([
+                itemsStack.topAnchor.constraint(equalTo: weekCard.topAnchor, constant: 6),
+                itemsStack.leadingAnchor.constraint(equalTo: weekCard.leadingAnchor, constant: 10),
+                itemsStack.trailingAnchor.constraint(equalTo: weekCard.trailingAnchor, constant: -10),
+                itemsStack.bottomAnchor.constraint(equalTo: weekCard.bottomAnchor, constant: -6)
+            ])
+            add(weekCard, spacing: 18)
         }
-        add(hairline(), spacing: 16)
 
         let footnote = UILabel()
         footnote.font = .systemFont(ofSize: 11)
@@ -118,13 +137,6 @@ final class TrainingPlanViewController: UIViewController {
         contentStack.setCustomSpacing(spacing, after: view)
     }
 
-    private func hairline() -> UIView {
-        let line = UIView()
-        line.backgroundColor = DesignTokens.Color.hairline
-        line.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        return line
-    }
-
     private func makeWeekHeader(_ week: TrainingPlanWeek) -> UIView {
         let isCurrent = week.index == 0
         let title = UILabel()
@@ -135,31 +147,58 @@ final class TrainingPlanViewController: UIViewController {
             : L.weekOfFormat(week.startDate.formatted(.dateTime.month(.abbreviated).day()))
         title.setTracked(weekText.uppercased(), kern: 1.2)
 
-        let phase = UILabel()
-        phase.font = DesignTokens.Font.wide(10.5, weight: .heavy)
-        phase.textColor = DesignTokens.Color.textSecondary
-        phase.textAlignment = .right
         let remaining = week.weeksToRace == 0 ? L.raceWeekTag : L.weeksOutFormat(week.weeksToRace)
-        phase.setTracked("\(Self.phaseName(week.phase)) · \(remaining)".uppercased(), kern: 1)
-        phase.adjustsFontSizeToFitWidth = true
-        phase.minimumScaleFactor = 0.7
+        let phasePill = TacticalPillBadge()
+        phasePill.configure(
+            text: "\(Self.phaseName(week.phase)) · \(remaining)",
+            foreground: isCurrent ? DesignTokens.Color.accent : DesignTokens.Color.textSecondary,
+            background: isCurrent ? DesignTokens.Color.accentGlow : DesignTokens.Color.surfaceElevated,
+            border: nil
+        )
 
-        let row = UIStackView(arrangedSubviews: [title, phase])
-        row.alignment = .firstBaseline
+        let row = UIStackView(arrangedSubviews: [title, UIView(), phasePill])
+        row.alignment = .center
         row.spacing = 8
         row.isLayoutMarginsRelativeArrangement = true
-        row.directionalLayoutMargins = .init(top: 14, leading: 0, bottom: 6, trailing: 0)
+        row.directionalLayoutMargins = .init(top: 6, leading: 2, bottom: 2, trailing: 2)
         return row
     }
 
     private func makeItemRow(_ item: TrainingPlanItem, isCurrentWeek: Bool) -> UIView {
         let (name, detail) = Self.text(for: item)
 
-        let marker = UIView()
-        marker.backgroundColor = item == .race
-            ? DesignTokens.Color.accent
-            : (isCurrentWeek ? DesignTokens.Color.accent : DesignTokens.Color.track)
-        marker.translatesAutoresizingMaskIntoConstraints = false
+        let tint: UIColor
+        let symbolName: String
+        switch item {
+        case .race:
+            tint = DesignTokens.Color.accent
+            symbolName = "flag.checkered"
+        case .fullSimulation:
+            tint = DesignTokens.Color.success
+            symbolName = "bolt.fill"
+        case .session:
+            tint = DesignTokens.Color.runAccent
+            symbolName = "figure.run"
+        }
+
+        let iconPod = UIView()
+        iconPod.backgroundColor = (isCurrentWeek || item == .race)
+            ? tint.withAlphaComponent(0.14)
+            : DesignTokens.Color.surfaceElevated
+        iconPod.layer.cornerRadius = 10
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.isUserInteractionEnabled = false
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let iconView = UIImageView(image: UIImage(
+            systemName: symbolName,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        ))
+        iconView.tintColor = (isCurrentWeek || item == .race) ? tint : DesignTokens.Color.textSecondary
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(iconView)
 
         let title = UILabel()
         title.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -188,19 +227,22 @@ final class TrainingPlanViewController: UIViewController {
         arrow.isHidden = item == .race
 
         let control = UIControl()
-        control.addSubview(marker)
+        control.addSubview(iconPod)
         control.addSubview(text)
         control.addSubview(arrow)
         NSLayoutConstraint.activate([
-            marker.leadingAnchor.constraint(equalTo: control.leadingAnchor),
-            marker.widthAnchor.constraint(equalToConstant: 3),
-            marker.topAnchor.constraint(equalTo: text.topAnchor, constant: 1),
-            marker.bottomAnchor.constraint(equalTo: text.bottomAnchor, constant: -1),
-            text.leadingAnchor.constraint(equalTo: marker.trailingAnchor, constant: 12),
-            text.topAnchor.constraint(equalTo: control.topAnchor, constant: 8),
-            text.bottomAnchor.constraint(equalTo: control.bottomAnchor, constant: -8),
+            iconPod.leadingAnchor.constraint(equalTo: control.leadingAnchor, constant: 4),
+            iconPod.centerYAnchor.constraint(equalTo: control.centerYAnchor),
+            iconPod.widthAnchor.constraint(equalToConstant: 32),
+            iconPod.heightAnchor.constraint(equalToConstant: 32),
+            iconView.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+
+            text.leadingAnchor.constraint(equalTo: iconPod.trailingAnchor, constant: 12),
+            text.topAnchor.constraint(equalTo: control.topAnchor, constant: 10),
+            text.bottomAnchor.constraint(equalTo: control.bottomAnchor, constant: -10),
             text.trailingAnchor.constraint(lessThanOrEqualTo: arrow.leadingAnchor, constant: -10),
-            arrow.trailingAnchor.constraint(equalTo: control.trailingAnchor),
+            arrow.trailingAnchor.constraint(equalTo: control.trailingAnchor, constant: -4),
             arrow.centerYAnchor.constraint(equalTo: control.centerYAnchor)
         ])
         control.isAccessibilityElement = true

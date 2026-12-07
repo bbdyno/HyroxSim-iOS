@@ -21,7 +21,6 @@ final class RaceDayChecklistCell: UITableViewCell {
     private let titleLabel = UILabel()
     private let evidenceLabel = UILabel()
     private let penaltyBadge = PaddedLabel()
-    private let accentBar = UIView()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -49,15 +48,14 @@ final class RaceDayChecklistCell: UITableViewCell {
         penaltyBadge.text = item.penaltyBadge
         penaltyBadge.isHidden = item.penaltyBadge == nil
 
-        // 룰 항목만 골드 바를 단다 — 규정과 개인 준비물의 무게가 다르다는 신호.
-        accentBar.isHidden = item.category != .rule
         container.backgroundColor = item.category == .rule
-            ? UIColor.white.withAlphaComponent(0.06)
-            : UIColor.white.withAlphaComponent(0.03)
+            ? DesignTokens.Color.surfaceElevated
+            : DesignTokens.Color.surface
+        container.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
 
         checkIcon.image = UIImage(systemName: isChecked ? "checkmark.circle.fill" : "circle")
         checkIcon.tintColor = isChecked
-            ? DesignTokens.Color.accent
+            ? DesignTokens.Color.success
             : DesignTokens.Color.textTertiary
 
         accessibilityLabel = titleLabel.text
@@ -68,15 +66,19 @@ final class RaceDayChecklistCell: UITableViewCell {
 
     // MARK: - 레이아웃
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        penaltyBadge.layer.cornerRadius = penaltyBadge.bounds.height / 2
+    }
+
     private func setupViews() {
-        container.layer.cornerRadius = DesignTokens.Radius.card
+        container.layer.cornerRadius = 20
+        container.layer.cornerCurve = .continuous
+        container.layer.borderWidth = 0.5
+        container.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        container.clipsToBounds = true
         container.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(container)
-
-        accentBar.backgroundColor = DesignTokens.Color.accent
-        accentBar.layer.cornerRadius = 0
-        accentBar.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(accentBar)
 
         checkIcon.contentMode = .scaleAspectFit
         checkIcon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold)
@@ -91,9 +93,9 @@ final class RaceDayChecklistCell: UITableViewCell {
         evidenceLabel.numberOfLines = 0
 
         penaltyBadge.font = .systemFont(ofSize: 10, weight: .black)
-        penaltyBadge.textColor = .black
-        penaltyBadge.backgroundColor = DesignTokens.Color.accent
-        penaltyBadge.layer.cornerRadius = DesignTokens.Radius.badge
+        penaltyBadge.textColor = DesignTokens.Color.accent
+        penaltyBadge.backgroundColor = DesignTokens.Color.accentGlow
+        penaltyBadge.layer.cornerCurve = .continuous
         penaltyBadge.layer.masksToBounds = true
         penaltyBadge.setContentHuggingPriority(.required, for: .horizontal)
         penaltyBadge.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -114,11 +116,6 @@ final class RaceDayChecklistCell: UITableViewCell {
             container.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: DesignTokens.Spacing.l),
             container.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -DesignTokens.Spacing.l),
             container.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
-
-            accentBar.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
-            accentBar.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12),
-            accentBar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            accentBar.widthAnchor.constraint(equalToConstant: 4),
 
             checkIcon.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 14),
             checkIcon.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),

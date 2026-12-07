@@ -141,15 +141,15 @@ final class PaywallViewController: UIViewController {
             contentStack.setCustomSpacing(18, after: headline)
         }
 
-        contentStack.addArrangedSubview(makeHairline())
         // 눌러서 들어온 기능을 목록 맨 위로.
         var features = PaywallCopy.highlighted
         if let trigger, let index = features.firstIndex(of: trigger) {
             features.insert(features.remove(at: index), at: 0)
         }
         for feature in features {
-            contentStack.addArrangedSubview(makeFeatureRow(feature))
-            contentStack.addArrangedSubview(makeHairline())
+            let card = makeFeatureRow(feature)
+            contentStack.addArrangedSubview(card)
+            contentStack.setCustomSpacing(10, after: card)
         }
 
         let freeNote = UILabel()
@@ -165,16 +165,20 @@ final class PaywallViewController: UIViewController {
         let container = UIView()
         container.backgroundColor = DesignTokens.Color.background
 
-        let topLine = makeHairline()
-
         planStack.axis = .vertical
-        planStack.spacing = 8
+        planStack.spacing = 10
 
         purchaseButton.backgroundColor = DesignTokens.Color.accent
         purchaseButton.setTitleColor(.black, for: .normal)
-        purchaseButton.titleLabel?.font = DesignTokens.Font.wide(16, weight: .heavy)
+        purchaseButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .heavy)
         purchaseButton.titleLabel?.adjustsFontSizeToFitWidth = true
         purchaseButton.titleLabel?.minimumScaleFactor = 0.7
+        purchaseButton.layer.cornerRadius = 27
+        purchaseButton.layer.cornerCurve = .continuous
+        purchaseButton.layer.shadowColor = DesignTokens.Color.accent.cgColor
+        purchaseButton.layer.shadowOpacity = 0.25
+        purchaseButton.layer.shadowRadius = 14
+        purchaseButton.layer.shadowOffset = CGSize(width: 0, height: 5)
         purchaseButton.accessibilityIdentifier = "paywall.purchase"
         purchaseButton.addTarget(self, action: #selector(purchaseTapped), for: .touchUpInside)
         purchaseButton.heightAnchor.constraint(equalToConstant: 54).isActive = true
@@ -212,14 +216,9 @@ final class PaywallViewController: UIViewController {
         stack.setCustomSpacing(12, after: planStack)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        container.addSubview(topLine)
         container.addSubview(stack)
-        topLine.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            topLine.topAnchor.constraint(equalTo: container.topAnchor),
-            topLine.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            topLine.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
             stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 24),
             stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -24),
             stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4),
@@ -229,14 +228,36 @@ final class PaywallViewController: UIViewController {
         return container
     }
 
-    private func makeHairline() -> UIView {
-        let line = UIView()
-        line.backgroundColor = DesignTokens.Color.hairline
-        line.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        return line
-    }
-
     private func makeFeatureRow(_ feature: PremiumFeature) -> UIView {
+        let isTrigger = feature == trigger
+        let accentTint = isTrigger ? DesignTokens.Color.overGoal : DesignTokens.Color.accent
+
+        let card = UIView()
+        card.backgroundColor = DesignTokens.Color.surface
+        card.layer.cornerRadius = 20
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = (isTrigger
+            ? DesignTokens.Color.overGoal.withAlphaComponent(0.35)
+            : DesignTokens.Color.borderSubtle).cgColor
+        card.clipsToBounds = true
+
+        let iconPod = UIView()
+        iconPod.backgroundColor = accentTint.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 11
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let iconView = UIImageView(image: UIImage(
+            systemName: isTrigger ? "lock.open.fill" : "checkmark",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)
+        ))
+        iconView.tintColor = accentTint
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(iconView)
+
         let title = UILabel()
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.textColor = DesignTokens.Color.textPrimary
@@ -249,29 +270,27 @@ final class PaywallViewController: UIViewController {
         detail.numberOfLines = 0
         detail.text = PaywallCopy.detail(for: feature)
 
-        let marker = UIView()
-        marker.backgroundColor = feature == trigger ? DesignTokens.Color.overGoal : DesignTokens.Color.accent
-        marker.translatesAutoresizingMaskIntoConstraints = false
-
         let text = UIStackView(arrangedSubviews: [title, detail])
         text.axis = .vertical
         text.spacing = 3
         text.translatesAutoresizingMaskIntoConstraints = false
 
-        let row = UIView()
-        row.addSubview(marker)
-        row.addSubview(text)
+        card.addSubview(iconPod)
+        card.addSubview(text)
         NSLayoutConstraint.activate([
-            marker.leadingAnchor.constraint(equalTo: row.leadingAnchor),
-            marker.topAnchor.constraint(equalTo: text.topAnchor, constant: 2),
-            marker.bottomAnchor.constraint(equalTo: text.bottomAnchor, constant: -2),
-            marker.widthAnchor.constraint(equalToConstant: 3),
-            text.leadingAnchor.constraint(equalTo: marker.trailingAnchor, constant: 12),
-            text.trailingAnchor.constraint(equalTo: row.trailingAnchor),
-            text.topAnchor.constraint(equalTo: row.topAnchor, constant: 12),
-            text.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -12)
+            iconPod.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            iconPod.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            iconPod.widthAnchor.constraint(equalToConstant: 34),
+            iconPod.heightAnchor.constraint(equalToConstant: 34),
+            iconView.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+
+            text.leadingAnchor.constraint(equalTo: iconPod.trailingAnchor, constant: 12),
+            text.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            text.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            text.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14)
         ])
-        return row
+        return card
     }
 
     private func makeLinkButton(_ title: String, action: Selector, id: String) -> UIButton {
@@ -431,52 +450,70 @@ final class PaywallViewController: UIViewController {
 
 private final class PlanRow: UIControl {
 
+    private let selectionIcon = UIImageView()
     private let titleLabel = UILabel()
+    private let notePill = UIView()
     private let noteLabel = UILabel()
     private let priceLabel = UILabel()
-    private let marker = UIView()
 
     var isChosen = false { didSet { applyState() } }
 
     init(title: String, price: String, note: String?) {
         super.init(frame: .zero)
-        layer.borderWidth = 1
+        layer.cornerRadius = 20
+        layer.cornerCurve = .continuous
+        clipsToBounds = true
+
+        selectionIcon.contentMode = .scaleAspectFit
+        selectionIcon.translatesAutoresizingMaskIntoConstraints = false
+        selectionIcon.setContentHuggingPriority(.required, for: .horizontal)
+        selectionIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         titleLabel.font = DesignTokens.Font.wide(14, weight: .heavy)
         titleLabel.text = title
-        noteLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        noteLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         noteLabel.text = note
-        noteLabel.isHidden = note == nil
         noteLabel.adjustsFontSizeToFitWidth = true
         noteLabel.minimumScaleFactor = 0.75
+        noteLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        notePill.layer.cornerRadius = 10
+        notePill.layer.cornerCurve = .continuous
+        notePill.clipsToBounds = true
+        notePill.isHidden = note == nil
+        notePill.addSubview(noteLabel)
+        NSLayoutConstraint.activate([
+            noteLabel.topAnchor.constraint(equalTo: notePill.topAnchor, constant: 2),
+            noteLabel.bottomAnchor.constraint(equalTo: notePill.bottomAnchor, constant: -2),
+            noteLabel.leadingAnchor.constraint(equalTo: notePill.leadingAnchor, constant: 8),
+            noteLabel.trailingAnchor.constraint(equalTo: notePill.trailingAnchor, constant: -8)
+        ])
+
         priceLabel.font = DesignTokens.Font.number(18)
         priceLabel.text = price
         priceLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         priceLabel.setContentHuggingPriority(.required, for: .horizontal)
 
-        let text = UIStackView(arrangedSubviews: [titleLabel, noteLabel])
+        let text = UIStackView(arrangedSubviews: [titleLabel, notePill])
         text.axis = .vertical
-        text.spacing = 2
-        let row = UIStackView(arrangedSubviews: [text, priceLabel])
+        text.alignment = .leading
+        text.spacing = 4
+
+        let row = UIStackView(arrangedSubviews: [selectionIcon, text, priceLabel])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = 12
         row.isUserInteractionEnabled = false
         row.translatesAutoresizingMaskIntoConstraints = false
-        marker.translatesAutoresizingMaskIntoConstraints = false
-        marker.isUserInteractionEnabled = false
-        addSubview(marker)
         addSubview(row)
         NSLayoutConstraint.activate([
-            marker.leadingAnchor.constraint(equalTo: leadingAnchor),
-            marker.topAnchor.constraint(equalTo: topAnchor),
-            marker.bottomAnchor.constraint(equalTo: bottomAnchor),
-            marker.widthAnchor.constraint(equalToConstant: 4),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 52)
+            selectionIcon.widthAnchor.constraint(equalToConstant: 22),
+            selectionIcon.heightAnchor.constraint(equalToConstant: 22),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 56)
         ])
         isAccessibilityElement = true
         accessibilityLabel = [title, price, note].compactMap { $0 }.joined(separator: ", ")
@@ -487,12 +524,18 @@ private final class PlanRow: UIControl {
     required init?(coder: NSCoder) { fatalError() }
 
     private func applyState() {
-        layer.borderColor = (isChosen ? DesignTokens.Color.accent : DesignTokens.Color.hairline).cgColor
-        marker.backgroundColor = isChosen ? DesignTokens.Color.accent : .clear
-        backgroundColor = isChosen ? DesignTokens.Color.surface : .clear
+        layer.borderWidth = isChosen ? 1.5 : 0.5
+        layer.borderColor = (isChosen ? DesignTokens.Color.accent : DesignTokens.Color.borderSubtle).cgColor
+        backgroundColor = isChosen ? DesignTokens.Color.surfaceElevated : DesignTokens.Color.surface
+        selectionIcon.image = UIImage(
+            systemName: isChosen ? "checkmark.circle.fill" : "circle",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+        )
+        selectionIcon.tintColor = isChosen ? DesignTokens.Color.accent : DesignTokens.Color.textTertiary
         titleLabel.textColor = isChosen ? DesignTokens.Color.textPrimary : DesignTokens.Color.textSecondary
         priceLabel.textColor = isChosen ? DesignTokens.Color.accent : DesignTokens.Color.textSecondary
         noteLabel.textColor = isChosen ? DesignTokens.Color.accent : DesignTokens.Color.textTertiary
+        notePill.backgroundColor = isChosen ? DesignTokens.Color.accentGlow : DesignTokens.Color.surfaceElevated
         accessibilityTraits = isChosen ? [.button, .selected] : .button
     }
 }

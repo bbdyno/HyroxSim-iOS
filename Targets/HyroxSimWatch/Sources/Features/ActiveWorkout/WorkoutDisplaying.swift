@@ -17,6 +17,7 @@ enum WorkoutDisplayAccent: String, Sendable {
 /// 이 모두 채택해 동일한 레이아웃 뷰를 재사용할 수 있도록 한다.
 @MainActor
 protocol WorkoutDisplaying: AnyObject {
+    var segmentLabel: String { get }
     var segmentElapsedText: String { get }
     var totalElapsedText: String { get }
     var currentDisplayTitle: String { get }
@@ -65,6 +66,7 @@ protocol WorkoutDisplaying: AnyObject {
 /// 랩 카운터는 워치 자체 운동에서만 의미가 있어 기본 구현을 "없음"으로 둔다.
 /// 미러 모델은 이 기본값을 그대로 쓴다.
 extension WorkoutDisplaying {
+    var segmentLabel: String { currentDisplayTitle }
     var stripCells: [SegmentStripState] { [] }
     var supportsLapCounter: Bool { false }
     var lapCount: Int { 0 }

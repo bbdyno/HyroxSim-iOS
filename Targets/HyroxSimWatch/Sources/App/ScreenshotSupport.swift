@@ -45,6 +45,7 @@ final class WatchScreenshotWorkoutModel: WorkoutDisplaying {
     /// `ScreenshotWatchStation` 인자를 주면 스테이션 화면.
     private let isStation = ProcessInfo.processInfo.arguments.contains("ScreenshotWatchStation")
 
+    var segmentLabel: String { isStation ? "STATION 4 / 8" : "RUN 4 / 8" }
     var segmentElapsedText: String { isStation ? "03:47" : "04:12" }
     var totalElapsedText: String { isStation ? "0:31:20" : "0:24:31" }
     var currentDisplayTitle: String { isStation ? "Burpee Broad Jumps" : "Run 4 / 8" }

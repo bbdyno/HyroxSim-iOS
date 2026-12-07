@@ -38,6 +38,8 @@ final class PhoneMirrorWorkoutModel {
     private(set) var isPaused: Bool = false
     private(set) var isFinished: Bool = false
     private(set) var isLastSegment: Bool = false
+    private(set) var totalSegmentCount: Int = 0
+    private(set) var currentSegmentIndex: Int = 0
     private(set) var gpsStrong: Bool = false
     private(set) var gpsActive: Bool = true
     private(set) var isConnected: Bool = true
@@ -90,6 +92,8 @@ final class PhoneMirrorWorkoutModel {
         isPaused = state.isPaused
         isFinished = state.isFinished
         isLastSegment = state.isLastSegment
+        totalSegmentCount = state.totalSegmentCount
+        currentSegmentIndex = state.currentSegmentIndex
         gpsStrong = state.gpsStrong
         gpsActive = state.gpsActive
 
@@ -232,6 +236,23 @@ final class PhoneMirrorWorkoutModel {
 extension PhoneMirrorWorkoutModel: WorkoutDisplaying {
     var accent: WorkoutDisplayAccent {
         WorkoutDisplayAccent(rawValue: accentKindRaw) ?? .run
+    }
+
+    var stripCells: [SegmentStripState] {
+        guard totalSegmentCount > 0 else { return [] }
+        let slotCount = min(totalSegmentCount, 16)
+        let activeSlot: Int
+        if totalSegmentCount <= 16 {
+            activeSlot = min(max(currentSegmentIndex, 0), slotCount - 1)
+        } else {
+            let ratio = Double(max(currentSegmentIndex, 0)) / Double(max(totalSegmentCount - 1, 1))
+            activeSlot = min(slotCount - 1, max(0, Int((ratio * Double(slotCount - 1)).rounded())))
+        }
+        return (0..<slotCount).map { slot in
+            if slot < activeSlot { return .neutral }
+            if slot == activeSlot { return .current }
+            return .upcoming
+        }
     }
 
     func advance() { sendAdvance() }

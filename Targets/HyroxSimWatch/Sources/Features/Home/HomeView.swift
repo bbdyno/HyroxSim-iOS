@@ -9,7 +9,7 @@ import SwiftUI
 import HyroxCore
 import HyroxPersistenceApple
 
-/// watchOS 홈 화면 — 블랙+옐로우 테마.
+/// watchOS Command Deck — APEX CARBON Obsidian & Volt-Gold.
 /// NavigationPath를 관리하여 운동 완료 시 홈으로 직접 복귀.
 struct HomeView: View {
     let persistence: PersistenceController
@@ -20,21 +20,19 @@ struct HomeView: View {
     @State private var raceTarget: RaceTarget?
     private let goalOverrideStore = TemplateGoalOverrideStore()
 
-    private let accent = Color(red: 1.0, green: 0.84, blue: 0.0)
-
     var body: some View {
         NavigationStack(path: $navigationPath) {
             ScrollView {
                 VStack(spacing: 8) {
                     if let raceTarget {
-                        raceCountdownStrip(raceTarget)
+                        raceCountdownCard(raceTarget)
                     }
 
                     if !customTemplates.isEmpty {
                         sectionHeader("SAVED TEMPLATES")
-                        ForEach(customTemplates) { t in
-                            NavigationLink(value: t) {
-                                presetCard(t)
+                        ForEach(customTemplates) { template in
+                            NavigationLink(value: template) {
+                                presetCard(template)
                             }
                             .buttonStyle(.plain)
                         }
@@ -50,38 +48,26 @@ struct HomeView: View {
                         .id("\(template.id)-\(overrideRefresh)")
                     }
 
-                    // 히스토리 진입
-                    sectionHeader("")
                     NavigationLink {
                         WatchHistoryView(persistence: persistence)
                     } label: {
-                        VStack(spacing: 0) {
-                            HStack {
-                                Image(systemName: "clock.arrow.circlepath")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(accent)
-                                Text(HyroxSimWatchStrings.Localizable.Nav.history)
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.white.opacity(0.3))
-                            }
-                            .padding(.vertical, 10)
-                            Rectangle()
-                                .fill(Color.white.opacity(0.08))
-                                .frame(height: 0.5)
-                        }
+                        historyCard
                     }
                     .buttonStyle(.plain)
+                    .padding(.top, 4)
                 }
                 .padding(.horizontal, 6)
+                .padding(.bottom, 8)
             }
-            .background(Color.black)
+            .background(WatchTheme.backgroundObsidian.ignoresSafeArea())
             .navigationTitle("HYROX")
             .navigationDestination(for: WorkoutTemplate.self) { template in
-                ConfirmStartView(template: template, persistence: persistence, syncCoordinator: syncCoordinator, navigationPath: $navigationPath)
+                ConfirmStartView(
+                    template: template,
+                    persistence: persistence,
+                    syncCoordinator: syncCoordinator,
+                    navigationPath: $navigationPath
+                )
             }
             .onAppear {
                 customTemplates = (try? persistence.fetchAllTemplates()) ?? []
@@ -104,81 +90,122 @@ struct HomeView: View {
         raceTarget = try? persistence.fetchUpcomingRaceTarget()
     }
 
-    /// 홈 최상단 D-day 줄. 워치는 편집을 못 하므로 읽기 전용이다.
-    private func raceCountdownStrip(_ target: RaceTarget) -> some View {
+    /// 홈 최상단 D-Day Command 카드. 워치는 편집을 못 하므로 읽기 전용이다.
+    private func raceCountdownCard(_ target: RaceTarget) -> some View {
         let days = target.daysRemaining()
         let dDay = days == 0
             ? HyroxSimWatchStrings.Localizable.RaceTarget.dday
             : "D-\(days)"
 
-        return HStack(spacing: 6) {
-            Text(dDay)
-                .font(.system(size: 14, weight: .black))
-                .foregroundStyle(accent)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                WatchFrostedPill(
+                    text: dDay,
+                    tint: WatchTheme.voltGold,
+                    fontSize: 10,
+                    horizontalPadding: 8,
+                    verticalPadding: 3,
+                    glow: true
+                )
+
+                Spacer(minLength: 4)
+
+                if let goalSeconds = target.goalDurationSeconds {
+                    Text(DurationFormatter.hms(goalSeconds))
+                        .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
+                        .foregroundStyle(WatchTheme.voltGold)
+                        .lineLimit(1)
+                }
+            }
+
             Text(target.eventName)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: 0)
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.06))
-        .cornerRadius(8)
-        .padding(.top, 4)
+        .watchCard(cornerRadius: 16, glowColor: WatchTheme.voltGold)
+        .padding(.top, 2)
     }
 
     private func sectionHeader(_ text: String) -> some View {
         HStack {
             Text(text)
-                .font(.system(size: 11, weight: .black))
-                .foregroundStyle(accent)
+                .font(.system(size: 10, weight: .black, design: .rounded))
+                .tracking(0.8)
+                .foregroundStyle(WatchTheme.voltGold)
             Spacer()
         }
+        .padding(.horizontal, 4)
         .padding(.top, 6)
     }
 
     private func presetCard(_ template: WorkoutTemplate) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                if template.isBuiltIn {
-                    Text(badgeText(template))
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .background(accent)
-                        .cornerRadius(3)
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(template.isBuiltIn ? (template.division?.shortName ?? template.name) : template.name)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    Text("\(template.segments.filter { $0.type == .station }.count) stations")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.gray)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.3))
-            }
-            .padding(.vertical, 10)
+        let badge = WatchTheme.divisionBadge(for: template.division)
+        let stationCount = template.segments.filter { $0.type == .station }.count
+        let estGoal = Int(template.estimatedDurationSeconds.rounded())
 
-            Divider()
-                .overlay(Color.white.opacity(0.08))
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    if let badge {
+                        WatchFrostedPill(text: badge.label, tint: badge.tint, fontSize: 8, horizontalPadding: 6, verticalPadding: 2)
+                    } else if !template.isBuiltIn {
+                        WatchFrostedPill(text: "CUSTOM", tint: WatchTheme.runCyan, fontSize: 8, horizontalPadding: 6, verticalPadding: 2)
+                    }
+
+                    Text("\(stationCount) stations")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(WatchTheme.textSecondary)
+                        .lineLimit(1)
+                }
+
+                Text(template.isBuiltIn ? (template.division?.shortName ?? template.name) : template.name)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                Text("GOAL \(WatchTheme.compactDuration(TimeInterval(estGoal)))")
+                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(WatchTheme.textTertiary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Color.white.opacity(0.32))
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .watchCard(cornerRadius: 16)
     }
 
-    private func badgeText(_ template: WorkoutTemplate) -> String {
-        guard let d = template.division else { return "—" }
-        switch d {
-        case .menProSingle, .menProDouble, .womenProSingle, .womenProDouble: return "PRO"
-        case .mixedDouble: return "MIX"
-        default: return "OPEN"
+    private var historyCard: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(WatchTheme.voltGold)
+
+            Text(HyroxSimWatchStrings.Localizable.Nav.history)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+
+            Spacer()
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Color.white.opacity(0.32))
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .watchCard(cornerRadius: 16)
     }
 }

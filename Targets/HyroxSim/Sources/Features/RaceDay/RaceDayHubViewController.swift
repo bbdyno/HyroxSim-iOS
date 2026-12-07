@@ -71,9 +71,20 @@ final class RaceDayHubViewController: UIViewController {
 
         contentStack.addArrangedSubview(makeRaceHeader())
 
+        let venueBanner = TacticalHeroBannerControl()
+        venueBanner.configure(
+            badgeText: HyroxSimStrings.Localizable.Venue.Badge.liveSim,
+            title: HyroxSimStrings.Localizable.Raceday.Hub.venueTitle,
+            subtitle: HyroxSimStrings.Localizable.Raceday.Hub.venueSubtitle,
+            ctaText: HyroxSimStrings.Localizable.Venue.Home.bannerCta
+        )
+        venueBanner.addTarget(self, action: #selector(venueSimTapped), for: .touchUpInside)
+        contentStack.addArrangedSubview(venueBanner)
+
         let paceRow = RaceDayMenuRowView()
         paceRow.configure(
             symbolName: "list.number",
+            symbolTint: DesignTokens.Color.runAccent,
             title: RaceDayLocalization.Hub.paceCardTitle,
             subtitle: RaceDayLocalization.Hub.paceCardSubtitle
         )
@@ -82,6 +93,7 @@ final class RaceDayHubViewController: UIViewController {
 
         checklistRow.configure(
             symbolName: "checklist",
+            symbolTint: DesignTokens.Color.success,
             title: RaceDayLocalization.Hub.checklistTitle,
             subtitle: RaceDayLocalization.Hub.checklistSubtitle
         )
@@ -91,9 +103,8 @@ final class RaceDayHubViewController: UIViewController {
 
     /// 대회 이름 · D-day · 목표. 등록된 대회가 없으면 템플릿 목표로 대신한다.
     private func makeRaceHeader() -> UIView {
-        let container = UIView()
-        container.backgroundColor = DesignTokens.Color.surface
-        container.layer.cornerRadius = DesignTokens.Radius.card
+        let container = TacticalCardView()
+        container.showsCornerBrackets = true
 
         let titleLabel = UILabel()
         titleLabel.text = context.title.uppercased()
@@ -111,13 +122,19 @@ final class RaceDayHubViewController: UIViewController {
         metaStack.axis = .vertical
         metaStack.spacing = 4
 
-        let ddayLabel = UILabel()
-        ddayLabel.font = .systemFont(ofSize: 15, weight: .black)
-        ddayLabel.textColor = DesignTokens.Color.textPrimary
-        ddayLabel.textAlignment = .right
-        ddayLabel.text = ddayText()
-        ddayLabel.isHidden = ddayLabel.text == nil
-        ddayLabel.setContentHuggingPriority(.required, for: .horizontal)
+        let ddayBadge = TacticalPillBadge()
+        if let dday = ddayText() {
+            ddayBadge.configure(
+                text: dday,
+                symbolName: "flag.fill",
+                foreground: DesignTokens.Color.accent,
+                background: DesignTokens.Color.accentGlow,
+                border: nil
+            )
+            ddayBadge.isHidden = false
+        } else {
+            ddayBadge.isHidden = true
+        }
 
         let goalLabel = UILabel()
         goalLabel.font = .monospacedDigitSystemFont(ofSize: 20, weight: .black)
@@ -133,10 +150,10 @@ final class RaceDayHubViewController: UIViewController {
         }
         goalLabel.setContentHuggingPriority(.required, for: .horizontal)
 
-        let trailingStack = UIStackView(arrangedSubviews: [ddayLabel, goalLabel])
+        let trailingStack = UIStackView(arrangedSubviews: [ddayBadge, goalLabel])
         trailingStack.axis = .vertical
         trailingStack.alignment = .trailing
-        trailingStack.spacing = 2
+        trailingStack.spacing = 6
 
         let row = UIStackView(arrangedSubviews: [metaStack, trailingStack])
         row.axis = .horizontal
@@ -147,7 +164,7 @@ final class RaceDayHubViewController: UIViewController {
 
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: container.topAnchor, constant: DesignTokens.Spacing.m),
-            row.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: DesignTokens.Spacing.m),
+            row.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18),
             row.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -DesignTokens.Spacing.m),
             row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -DesignTokens.Spacing.m)
         ])
@@ -171,6 +188,17 @@ final class RaceDayHubViewController: UIViewController {
     }
 
     // MARK: - 이동
+
+    @objc private func venueSimTapped() {
+        navigationController?.pushViewController(
+            VenueSimulationViewController(
+                initialTemplate: context.template,
+                raceTarget: context.raceTarget,
+                showsCloseButton: false
+            ),
+            animated: true
+        )
+    }
 
     @objc private func paceCardTapped() {
         navigationController?.pushViewController(
@@ -215,6 +243,7 @@ enum RaceDayEntry {
 /// 허브의 큰 버튼 한 줄. 시스템 기본 셀 대신 쓰는 커스텀 컨트롤.
 private final class RaceDayMenuRowView: UIControl {
 
+    private let iconContainer = UIView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
@@ -230,12 +259,28 @@ private final class RaceDayMenuRowView: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            alpha = isHighlighted ? 0.6 : 1
+            UIView.animate(
+                withDuration: 0.15,
+                delay: 0,
+                usingSpringWithDamping: 0.85,
+                initialSpringVelocity: 0.5,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.985, y: 0.985)
+                    : .identity
+                self.backgroundColor = self.isHighlighted
+                    ? DesignTokens.Color.surfaceHighlight
+                    : DesignTokens.Color.surface
+            }
         }
     }
 
-    func configure(symbolName: String, title: String, subtitle: String) {
+    func configure(symbolName: String, symbolTint: UIColor = DesignTokens.Color.accent, title: String, subtitle: String) {
         iconView.image = UIImage(systemName: symbolName)
+        iconView.tintColor = symbolTint
+        iconContainer.backgroundColor = symbolTint.withAlphaComponent(0.14)
+        trailingLabel.textColor = symbolTint
         titleLabel.text = title
         subtitleLabel.text = subtitle
         accessibilityLabel = title
@@ -249,20 +294,30 @@ private final class RaceDayMenuRowView: UIControl {
 
     private func setupViews() {
         backgroundColor = DesignTokens.Color.surface
-        layer.cornerRadius = DesignTokens.Radius.card
+        layer.cornerRadius = 20
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 0.5
+        layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        clipsToBounds = true
         isAccessibilityElement = true
         accessibilityTraits = .button
 
+        iconContainer.backgroundColor = DesignTokens.Color.accent.withAlphaComponent(0.14)
+        iconContainer.layer.cornerRadius = 11
+        iconContainer.layer.cornerCurve = .continuous
+        iconContainer.clipsToBounds = true
+        iconContainer.translatesAutoresizingMaskIntoConstraints = false
+
         iconView.tintColor = DesignTokens.Color.accent
         iconView.contentMode = .scaleAspectFit
-        iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
-        iconView.setContentHuggingPriority(.required, for: .horizontal)
+        iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
         iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconContainer.addSubview(iconView)
 
-        titleLabel.font = .systemFont(ofSize: 17, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 16, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textPrimary
 
-        subtitleLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        subtitleLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
         subtitleLabel.textColor = DesignTokens.Color.textSecondary
         subtitleLabel.numberOfLines = 2
 
@@ -272,6 +327,7 @@ private final class RaceDayMenuRowView: UIControl {
         trailingLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
         chevron.tintColor = DesignTokens.Color.textTertiary
         chevron.contentMode = .scaleAspectFit
         chevron.setContentHuggingPriority(.required, for: .horizontal)
@@ -280,16 +336,21 @@ private final class RaceDayMenuRowView: UIControl {
         textStack.axis = .vertical
         textStack.spacing = 2
 
-        let row = UIStackView(arrangedSubviews: [iconView, textStack, trailingLabel, chevron])
+        let row = UIStackView(arrangedSubviews: [iconContainer, textStack, trailingLabel, chevron])
         row.axis = .horizontal
         row.alignment = .center
-        row.spacing = DesignTokens.Spacing.m
+        row.spacing = 14
         row.isUserInteractionEnabled = false
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
 
         NSLayoutConstraint.activate([
-            iconView.widthAnchor.constraint(equalToConstant: 28),
+            iconContainer.widthAnchor.constraint(equalToConstant: 38),
+            iconContainer.heightAnchor.constraint(equalToConstant: 38),
+            iconView.centerXAnchor.constraint(equalTo: iconContainer.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconContainer.centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 18),
+            iconView.heightAnchor.constraint(equalToConstant: 18),
             row.topAnchor.constraint(equalTo: topAnchor, constant: DesignTokens.Spacing.m),
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: DesignTokens.Spacing.m),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -DesignTokens.Spacing.m),

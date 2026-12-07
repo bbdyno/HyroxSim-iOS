@@ -41,29 +41,36 @@ struct PhoneMirrorWorkoutView: View {
 
     /// 폰 상태가 끊겼을 때의 탈출 경로. 미러 화면엔 뒤로가기가 없어 이 버튼이 유일한 출구다.
     private var staleOverlay: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.red)
+        VStack(spacing: 12) {
+            VStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(WatchTheme.destructiveSoft)
 
-            Text(HyroxSimWatchStrings.Localizable.Mirror.stale)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+                Text(HyroxSimWatchStrings.Localizable.Mirror.stale)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .watchCard(cornerRadius: 16, glowColor: WatchTheme.destructiveSoft)
 
             Button {
                 WKInterfaceDevice.current().play(.stop)
                 model.closeMirror()
             } label: {
                 Text(HyroxSimWatchStrings.Localizable.Mirror.close)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(WatchTheme.destructiveSoft))
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-            .foregroundStyle(.white)
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.opacity(0.94).ignoresSafeArea())
+        .background(WatchTheme.backgroundOLED.opacity(0.95).ignoresSafeArea())
     }
 }

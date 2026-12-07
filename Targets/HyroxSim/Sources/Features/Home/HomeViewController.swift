@@ -30,6 +30,8 @@ protocol HomeViewControllerDelegate: AnyObject {
     func homeDidTapRaceArchive()
     /// 시즌 리포트 — 한 해의 훈련과 대회 요약.
     func homeDidTapSeasonReport()
+    /// 3.0 아레나 시뮬레이터 진입.
+    func homeDidTapVenueSim(for template: WorkoutTemplate?)
 }
 
 final class HomeViewController: UIViewController {
@@ -43,20 +45,34 @@ final class HomeViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
     private var pagerCollectionView: UICollectionView!
-    private let pageLabel = UILabel()
+    private let pageBadge = TacticalPillBadge()
+    private let dDayHeaderBadge = TacticalPillBadge()
     private let lastRaceLabel = UILabel()
     private let lastRaceDeltaLabel = UILabel()
+    private let lastRaceDeltaPill = UIControl()
     private let goalValueLabel = UILabel()
-    private let stripView = SegmentStripView()
+    private let stripView = SegmentStripView(cellHeight: 12)
+    private let legendBarView = SegmentLegendBarView()
+    private let planScrollView = UIScrollView()
     private let planStack = UIStackView()
-    /// 홈 표에 미리 보여줄 구간 수. 나머지는 상세 화면에서 본다.
-    private let planPreviewCount = 5
+    /// 홈 칩 스트립에 미리 보여줄 구간 수. 나머지는 상세 화면에서 본다.
+    private let planPreviewCount = 4
     private let historyCountLabel = UILabel()
     private let savedTemplatesStack = UIStackView()
     private var currentPage = 0
+    private let venueBanner = TacticalHeroBannerControl()
     private let raceTargetContainer = UIView()
+    private let levelTile = TacticalBentoTile()
+    private let archiveTile = TacticalBentoTile()
+    private let raceDayTile = TacticalBentoTile()
+    private let seasonTile = TacticalBentoTile()
     private let trainingSessionsStack = UIStackView()
     private var progressRow: UIView?
+
+    private var isKoreanLocale: Bool {
+        Bundle.main.preferredLocalizations.first?.hasPrefix("ko") == true
+            || HyroxSimStrings.Localizable.Button.startWorkout == "운동 시작"
+    }
 
     init(viewModel: HomeViewModel) {
         self.viewModel = viewModel
@@ -146,92 +162,40 @@ final class HomeViewController: UIViewController {
     private func buildContent() {
         let header = makeHeaderRow()
         contentStack.addArrangedSubview(inset(header))
-        contentStack.setCustomSpacing(18, after: contentStack.arrangedSubviews.last!)
+        contentStack.setCustomSpacing(12, after: contentStack.arrangedSubviews.last!)
 
         contentStack.addArrangedSubview(makePager())
-        contentStack.setCustomSpacing(10, after: pagerCollectionView)
+        contentStack.setCustomSpacing(12, after: pagerCollectionView)
 
-        contentStack.addArrangedSubview(inset(makeHairline()))
+        contentStack.addArrangedSubview(inset(makeHeroTelemetryCard()))
         contentStack.setCustomSpacing(14, after: contentStack.arrangedSubviews.last!)
 
-        contentStack.addArrangedSubview(inset(makeGoalBlock()))
-        contentStack.setCustomSpacing(16, after: contentStack.arrangedSubviews.last!)
-
-        contentStack.addArrangedSubview(inset(makeHairline()))
-        contentStack.setCustomSpacing(10, after: contentStack.arrangedSubviews.last!)
-
-        planStack.axis = .vertical
-        contentStack.addArrangedSubview(inset(planStack))
+        venueBanner.configure(
+            badgeText: HyroxSimStrings.Localizable.Venue.Badge.liveSim,
+            title: HyroxSimStrings.Localizable.Venue.Home.bannerTitle,
+            subtitle: HyroxSimStrings.Localizable.Venue.Home.bannerSubtitle,
+            ctaText: HyroxSimStrings.Localizable.Venue.Home.bannerCta
+        )
+        venueBanner.addTarget(self, action: #selector(venueSimTapped), for: .touchUpInside)
+        contentStack.addArrangedSubview(inset(venueBanner))
         contentStack.setCustomSpacing(14, after: contentStack.arrangedSubviews.last!)
 
-        contentStack.addArrangedSubview(inset(makeStartButton()))
-        contentStack.setCustomSpacing(20, after: contentStack.arrangedSubviews.last!)
-
-        // 내 대회 (D-day). 시작 버튼이 작은 화면에서도 첫 화면에 보이도록 그 아래에 둔다.
+        // 내 대회 (D-day)
         contentStack.addArrangedSubview(inset(raceTargetContainer))
-        contentStack.setCustomSpacing(20, after: contentStack.arrangedSubviews.last!)
+        contentStack.setCustomSpacing(22, after: contentStack.arrangedSubviews.last!)
 
-        historyCountLabel.font = DesignTokens.Font.number(13, weight: .bold)
-        historyCountLabel.textColor = DesignTokens.Color.textSecondary
-
-        let plusLabel = UILabel()
-        plusLabel.text = "+"
-        plusLabel.font = .systemFont(ofSize: 17, weight: .bold)
-        plusLabel.textColor = DesignTokens.Color.textPrimary
-
-        contentStack.addArrangedSubview(inset(makeHairline()))
-        contentStack.addArrangedSubview(inset(makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.createCustom,
-            accessory: plusLabel,
-            action: #selector(newWorkoutTapped)
-        )))
-        contentStack.addArrangedSubview(inset(makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.history,
-            accessory: historyCountLabel,
-            action: #selector(historyTapped)
-        )))
-
-        let progress = makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.progress,
-            accessory: makeRowArrow(),
-            action: #selector(progressTapped)
-        )
-        progress.isHidden = true
-        progressRow = progress
-        contentStack.addArrangedSubview(inset(progress))
-        let level = makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.level,
-            accessory: makeRowArrow(),
-            action: #selector(levelTapped)
-        )
-        level.accessibilityIdentifier = "home.level"
-        contentStack.addArrangedSubview(inset(level))
-        let archive = makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.raceArchive,
-            accessory: makeRowArrow(),
-            action: #selector(raceArchiveTapped)
-        )
-        archive.accessibilityIdentifier = "home.raceArchive"
-        contentStack.addArrangedSubview(inset(archive))
-        let season = makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.seasonReport,
-            accessory: makeRowArrow(),
-            action: #selector(seasonReportTapped)
-        )
-        season.accessibilityIdentifier = "home.seasonReport"
-        contentStack.addArrangedSubview(inset(season))
-        contentStack.addArrangedSubview(inset(makeLinkRow(
-            title: HyroxSimStrings.Localizable.Home.Action.raceDay,
-            accessory: makeRowArrow(),
-            action: #selector(raceDayTapped)
-        )))
+        // 2x2 + Quick Row Race Intelligence Bento Grid
+        contentStack.addArrangedSubview(inset(makeBentoSection()))
 
         // 훈련 세션
         trainingSessionsStack.axis = .vertical
+        trainingSessionsStack.spacing = 10
         trainingSessionsStack.isHidden = true
         contentStack.addArrangedSubview(inset(trainingSessionsStack))
 
+        // 저장된 커스텀 템플릿
         savedTemplatesStack.axis = .vertical
+        savedTemplatesStack.spacing = 10
         savedTemplatesStack.isHidden = true
         contentStack.addArrangedSubview(inset(savedTemplatesStack))
     }
@@ -243,15 +207,32 @@ final class HomeViewController: UIViewController {
 
     private func makeHeaderRow() -> UIView {
         let brandLabel = UILabel()
-        brandLabel.font = DesignTokens.Font.wide(11, weight: .bold)
-        brandLabel.textColor = DesignTokens.Color.textSecondary
-        brandLabel.setTracked("HYROX SIM", kern: 4)
+        let wordmark = NSMutableAttributedString(
+            string: "Hyrox",
+            attributes: [
+                .font: UIFont.systemFont(ofSize: 22, weight: .heavy),
+                .foregroundColor: UIColor.white,
+                .kern: -0.4
+            ]
+        )
+        wordmark.append(NSAttributedString(
+            string: "Sim",
+            attributes: [
+                .font: UIFont.systemFont(ofSize: 22, weight: .heavy),
+                .foregroundColor: DesignTokens.Color.accent,
+                .kern: -0.4
+            ]
+        ))
+        brandLabel.attributedText = wordmark
 
-        pageLabel.font = DesignTokens.Font.number(11, weight: .semibold)
-        pageLabel.textColor = DesignTokens.Color.textSecondary
-        pageLabel.textAlignment = .right
+        dDayHeaderBadge.isHidden = true
 
-        let row = UIStackView(arrangedSubviews: [brandLabel, pageLabel])
+        let badgeCluster = UIStackView(arrangedSubviews: [dDayHeaderBadge, pageBadge])
+        badgeCluster.axis = .horizontal
+        badgeCluster.alignment = .center
+        badgeCluster.spacing = 6
+
+        let row = UIStackView(arrangedSubviews: [brandLabel, UIView(), badgeCluster])
         row.axis = .horizontal
         row.alignment = .center
         return row
@@ -310,10 +291,9 @@ final class HomeViewController: UIViewController {
         trainingSessionsStack.isHidden = viewModel.trainingSessions.isEmpty
         guard !viewModel.trainingSessions.isEmpty else { return }
 
-        trainingSessionsStack.addArrangedSubview(makeSectionCaption(
-            HyroxSimStrings.Localizable.Home.Section.trainingSessions
-        ))
-        trainingSessionsStack.addArrangedSubview(makeHairline())
+        let caption = makeSectionCaption(HyroxSimStrings.Localizable.Home.Section.trainingSessions)
+        trainingSessionsStack.addArrangedSubview(caption)
+        trainingSessionsStack.setCustomSpacing(10, after: caption)
 
         for (index, item) in viewModel.trainingSessions.enumerated() {
             let card = TrainingSessionCardView()
@@ -333,50 +313,100 @@ final class HomeViewController: UIViewController {
 
     private func updateSelection() {
         let total = viewModel.presets.count
-        pageLabel.text = total > 0 ? String(format: "%02d / %02d", currentPage + 1, total) : nil
+        let pageText = total > 0 ? "\(currentPage + 1) / \(total)" : "0 / 0"
+        pageBadge.configure(
+            text: pageText,
+            foreground: DesignTokens.Color.textSecondary,
+            background: DesignTokens.Color.surfaceElevated,
+            border: nil
+        )
+
+        if let countdown = viewModel.raceCountdown {
+            dDayHeaderBadge.isHidden = false
+            dDayHeaderBadge.configure(
+                text: countdown.dDayText,
+                symbolName: "flag.fill",
+                foreground: DesignTokens.Color.accent,
+                background: DesignTokens.Color.accentGlow,
+                border: nil
+            )
+        } else {
+            dDayHeaderBadge.isHidden = true
+        }
+
         historyCountLabel.text = "\(viewModel.recentWorkouts.count)"
 
         let preset = selectedPreset
-        goalValueLabel.text = preset.map { DurationFormatter.hms($0.estimatedDurationSeconds) } ?? "—"
+        let goalText = preset.map { DurationFormatter.hms($0.estimatedDurationSeconds) } ?? "—"
+        goalValueLabel.attributedText = NSAttributedString(
+            string: goalText,
+            attributes: [
+                .font: UIFont.monospacedDigitSystemFont(ofSize: 56, weight: .heavy),
+                .foregroundColor: DesignTokens.Color.textPrimary,
+                .kern: -1.2
+            ]
+        )
         let blocks = preset?.planBlocks ?? []
         rebuildPlanRows(blocks)
 
         // 지난 기록이 지금 고른 디비전의 것일 때만 띠에 색을 입힌다. 다른 코스의 기록이면 계획만 보여준다.
         let recent = viewModel.mostRecentWorkout
         if let recent {
-            lastRaceLabel.setTracked("LAST RACE  \(DurationFormatter.hms(recent.totalDuration))", kern: 1)
+            lastRaceLabel.text = "LAST \(DurationFormatter.hms(recent.totalDuration))"
         } else {
-            lastRaceLabel.setTracked("NO RACE YET", kern: 1)
+            lastRaceLabel.text = nil
         }
+
         if let recent, let division = preset?.division, recent.division == division {
             let summary = WorkoutSummaryViewModel(workout: recent)
             stripView.cells = SegmentStripView.cells(for: recent)
             let hasGoal = summary.totalGoalText != "—"
-            lastRaceDeltaLabel.isHidden = !hasGoal
-            lastRaceDeltaLabel.text = summary.totalDelta.text
-            lastRaceDeltaLabel.textColor = summary.totalDelta.tone == .behind
-                ? DesignTokens.Color.overGoal
-                : DesignTokens.Color.accent
+            if hasGoal {
+                let isBehind = summary.totalDelta.tone == .behind
+                let toneColor = isBehind ? DesignTokens.Color.overGoal : DesignTokens.Color.success
+                lastRaceDeltaLabel.text = summary.totalDelta.text
+                lastRaceDeltaLabel.textColor = toneColor
+                lastRaceDeltaPill.backgroundColor = toneColor.withAlphaComponent(0.14)
+                lastRaceDeltaPill.isHidden = false
+            } else {
+                lastRaceDeltaLabel.text = DurationFormatter.hms(recent.totalDuration)
+                lastRaceDeltaLabel.textColor = DesignTokens.Color.textSecondary
+                lastRaceDeltaPill.backgroundColor = DesignTokens.Color.surfaceElevated
+                lastRaceDeltaPill.isHidden = false
+            }
         } else {
             stripView.cells = Array(repeating: .upcoming, count: blocks.count)
-            lastRaceDeltaLabel.isHidden = true
+            if let recent {
+                lastRaceDeltaLabel.text = DurationFormatter.hms(recent.totalDuration)
+                lastRaceDeltaLabel.textColor = DesignTokens.Color.textSecondary
+                lastRaceDeltaPill.backgroundColor = DesignTokens.Color.surfaceElevated
+                lastRaceDeltaPill.isHidden = false
+            } else {
+                lastRaceDeltaPill.isHidden = true
+            }
         }
     }
 
-    // MARK: - Goal + Plan
+    // MARK: - Hero Telemetry Card
 
-    private func makeGoalBlock() -> UIView {
-        let caption = makeCaptionLabel("GOAL")
+    private func makeHeroTelemetryCard() -> UIView {
+        let card = TacticalCardView()
+        card.showsCornerBrackets = true
 
-        let editButton = UIButton(type: .system)
-        editButton.setAttributedTitle(NSAttributedString(
-            string: "EDIT PLAN →",
-            attributes: [
-                .font: UIFont.systemFont(ofSize: 10, weight: .bold),
-                .foregroundColor: DesignTokens.Color.accent,
-                .kern: 1
-            ]
-        ), for: .normal)
+        let caption = UILabel()
+        caption.font = .systemFont(ofSize: 12, weight: .semibold)
+        caption.textColor = DesignTokens.Color.textSecondary
+        caption.text = isKoreanLocale ? "목표 기록" : "TARGET FINISH"
+
+        var editConfig = UIButton.Configuration.filled()
+        editConfig.baseBackgroundColor = DesignTokens.Color.surfaceElevated
+        editConfig.baseForegroundColor = DesignTokens.Color.textPrimary
+        editConfig.cornerStyle = .capsule
+        editConfig.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+        var editTitle = AttributedString(isKoreanLocale ? "페이스 설계 ›" : "EDIT PLAN ›")
+        editTitle.font = .systemFont(ofSize: 11.5, weight: .bold)
+        editConfig.attributedTitle = editTitle
+        let editButton = UIButton(configuration: editConfig)
         editButton.addTarget(self, action: #selector(editPlanTapped), for: .touchUpInside)
         editButton.accessibilityLabel = HyroxSimStrings.Localizable.Button.editSegmentTargets
 
@@ -384,31 +414,262 @@ final class HomeViewController: UIViewController {
         captionRow.axis = .horizontal
         captionRow.alignment = .center
 
-        goalValueLabel.font = DesignTokens.Font.number(56)
+        goalValueLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 56, weight: .heavy)
         goalValueLabel.textColor = DesignTokens.Color.textPrimary
         goalValueLabel.adjustsFontSizeToFitWidth = true
-        goalValueLabel.minimumScaleFactor = 0.6
+        goalValueLabel.minimumScaleFactor = 0.55
 
-        lastRaceLabel.font = .systemFont(ofSize: 10, weight: .bold)
-        lastRaceLabel.textColor = DesignTokens.Color.textSecondary
-        lastRaceDeltaLabel.font = DesignTokens.Font.number(12)
-        lastRaceDeltaLabel.textAlignment = .right
+        lastRaceLabel.font = DesignTokens.Font.number(10, weight: .semibold)
+        lastRaceLabel.textColor = DesignTokens.Color.textTertiary
+        lastRaceDeltaLabel.font = DesignTokens.Font.number(12, weight: .bold)
+        lastRaceDeltaLabel.textAlignment = .center
+        lastRaceDeltaLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        let lastRow = UIStackView(arrangedSubviews: [lastRaceLabel, UIView(), lastRaceDeltaLabel])
-        lastRow.axis = .horizontal
-        lastRow.alignment = .center
-        lastRow.isUserInteractionEnabled = true
-        lastRow.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(recentTapped)))
-        lastRow.isAccessibilityElement = true
-        lastRow.accessibilityTraits = .button
-        lastRow.accessibilityLabel = "Last race"
+        lastRaceDeltaPill.backgroundColor = DesignTokens.Color.surfaceElevated
+        lastRaceDeltaPill.layer.cornerRadius = 13
+        lastRaceDeltaPill.layer.cornerCurve = .continuous
+        lastRaceDeltaPill.clipsToBounds = true
+        lastRaceDeltaPill.isHidden = true
+        lastRaceDeltaPill.addTarget(self, action: #selector(recentTapped), for: .touchUpInside)
+        lastRaceDeltaPill.isAccessibilityElement = true
+        lastRaceDeltaPill.accessibilityTraits = .button
+        lastRaceDeltaPill.accessibilityLabel = "Last race"
+        lastRaceDeltaPill.setContentHuggingPriority(.required, for: .horizontal)
+        lastRaceDeltaPill.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lastRaceDeltaPill.addSubview(lastRaceDeltaLabel)
+        NSLayoutConstraint.activate([
+            lastRaceDeltaLabel.topAnchor.constraint(equalTo: lastRaceDeltaPill.topAnchor, constant: 5),
+            lastRaceDeltaLabel.bottomAnchor.constraint(equalTo: lastRaceDeltaPill.bottomAnchor, constant: -5),
+            lastRaceDeltaLabel.leadingAnchor.constraint(equalTo: lastRaceDeltaPill.leadingAnchor, constant: 10),
+            lastRaceDeltaLabel.trailingAnchor.constraint(equalTo: lastRaceDeltaPill.trailingAnchor, constant: -10)
+        ])
 
-        let stack = UIStackView(arrangedSubviews: [captionRow, goalValueLabel, stripView, lastRow])
+        let goalRow = UIStackView(arrangedSubviews: [goalValueLabel, UIView(), lastRaceDeltaPill])
+        goalRow.axis = .horizontal
+        goalRow.alignment = .center
+        goalRow.spacing = 8
+
+        planScrollView.showsHorizontalScrollIndicator = false
+        planScrollView.alwaysBounceHorizontal = true
+        planScrollView.translatesAutoresizingMaskIntoConstraints = false
+
+        planStack.axis = .horizontal
+        planStack.alignment = .center
+        planStack.spacing = 6
+        planStack.translatesAutoresizingMaskIntoConstraints = false
+        planScrollView.addSubview(planStack)
+        NSLayoutConstraint.activate([
+            planStack.topAnchor.constraint(equalTo: planScrollView.contentLayoutGuide.topAnchor),
+            planStack.leadingAnchor.constraint(equalTo: planScrollView.contentLayoutGuide.leadingAnchor),
+            planStack.trailingAnchor.constraint(equalTo: planScrollView.contentLayoutGuide.trailingAnchor),
+            planStack.bottomAnchor.constraint(equalTo: planScrollView.contentLayoutGuide.bottomAnchor),
+            planStack.heightAnchor.constraint(equalTo: planScrollView.frameLayoutGuide.heightAnchor),
+            planScrollView.heightAnchor.constraint(equalToConstant: 30)
+        ])
+
+        let actionRow = UIStackView(arrangedSubviews: [makeStartButton(), makeCreateCustomButton()])
+        actionRow.axis = .horizontal
+        actionRow.alignment = .fill
+        actionRow.spacing = 10
+
+        let stack = UIStackView(arrangedSubviews: [
+            captionRow,
+            goalRow,
+            stripView,
+            legendBarView,
+            planScrollView,
+            actionRow
+        ])
         stack.axis = .vertical
-        stack.spacing = 2
-        stack.setCustomSpacing(6, after: goalValueLabel)
+        stack.spacing = 8
+        stack.setCustomSpacing(4, after: captionRow)
+        stack.setCustomSpacing(10, after: goalRow)
         stack.setCustomSpacing(8, after: stripView)
-        return stack
+        stack.setCustomSpacing(12, after: legendBarView)
+        stack.setCustomSpacing(14, after: planScrollView)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -16)
+        ])
+
+        return card
+    }
+
+    // MARK: - Race Intelligence Bento Grid
+
+    private func makeBentoSection() -> UIView {
+        let container = UIStackView()
+        container.axis = .vertical
+        container.spacing = 10
+
+        let sectionLabel = UILabel()
+        sectionLabel.font = .systemFont(ofSize: 10, weight: .bold)
+        sectionLabel.textColor = DesignTokens.Color.textSecondary
+        sectionLabel.setTracked(HyroxSimStrings.Localizable.Home.Bento.section.uppercased(), kern: 1.5)
+        container.addArrangedSubview(sectionLabel)
+
+        levelTile.configure(
+            symbolName: "chart.bar.fill",
+            symbolTint: DesignTokens.Color.accent,
+            title: HyroxSimStrings.Localizable.Home.Action.level,
+            subtitle: HyroxSimStrings.Localizable.Home.Bento.levelSubtitle
+        )
+        levelTile.accessibilityIdentifier = "home.level"
+        levelTile.addTarget(self, action: #selector(levelTapped), for: .touchUpInside)
+
+        archiveTile.configure(
+            symbolName: "medal.fill",
+            symbolTint: DesignTokens.Color.runAccent,
+            title: HyroxSimStrings.Localizable.Home.Action.raceArchive,
+            subtitle: HyroxSimStrings.Localizable.Home.Bento.archiveSubtitle,
+            badge: "OCR"
+        )
+        archiveTile.accessibilityIdentifier = "home.raceArchive"
+        archiveTile.addTarget(self, action: #selector(raceArchiveTapped), for: .touchUpInside)
+
+        let row1 = UIStackView(arrangedSubviews: [levelTile, archiveTile])
+        row1.axis = .horizontal
+        row1.distribution = .fillEqually
+        row1.spacing = 10
+        row1.heightAnchor.constraint(greaterThanOrEqualToConstant: 108).isActive = true
+        container.addArrangedSubview(row1)
+
+        raceDayTile.configure(
+            symbolName: "flag.checkered",
+            symbolTint: DesignTokens.Color.success,
+            title: HyroxSimStrings.Localizable.Home.Action.raceDay,
+            subtitle: HyroxSimStrings.Localizable.Home.Bento.racedaySubtitle
+        )
+        raceDayTile.addTarget(self, action: #selector(raceDayTapped), for: .touchUpInside)
+
+        seasonTile.configure(
+            symbolName: "flame.fill",
+            symbolTint: DesignTokens.Color.roxZoneAccent,
+            title: HyroxSimStrings.Localizable.Home.Action.seasonReport,
+            subtitle: HyroxSimStrings.Localizable.Home.Bento.seasonSubtitle
+        )
+        seasonTile.accessibilityIdentifier = "home.seasonReport"
+        seasonTile.addTarget(self, action: #selector(seasonReportTapped), for: .touchUpInside)
+
+        let row2 = UIStackView(arrangedSubviews: [raceDayTile, seasonTile])
+        row2.axis = .horizontal
+        row2.distribution = .fillEqually
+        row2.spacing = 10
+        row2.heightAnchor.constraint(greaterThanOrEqualToConstant: 108).isActive = true
+        container.addArrangedSubview(row2)
+
+        // Compact tactical rows for History & Progress
+        historyCountLabel.font = DesignTokens.Font.number(13, weight: .bold)
+        historyCountLabel.textColor = DesignTokens.Color.runAccent
+
+        let quickCard = TacticalCardView()
+        quickCard.layer.cornerRadius = 20
+        let quickStack = UIStackView()
+        quickStack.axis = .vertical
+        quickStack.spacing = 0
+        quickStack.translatesAutoresizingMaskIntoConstraints = false
+
+        let historyRow = makeCompactCardRow(
+            symbolName: "clock.arrow.circlepath",
+            symbolTint: DesignTokens.Color.runAccent,
+            title: HyroxSimStrings.Localizable.Home.Action.history,
+            accessory: historyCountLabel,
+            action: #selector(historyTapped)
+        )
+        quickStack.addArrangedSubview(historyRow)
+
+        let progressContainer = UIStackView()
+        progressContainer.axis = .vertical
+        progressContainer.spacing = 0
+        progressContainer.addArrangedSubview(makeHairline())
+        progressContainer.addArrangedSubview(makeCompactCardRow(
+            symbolName: "chart.xyaxis.line",
+            symbolTint: DesignTokens.Color.success,
+            title: HyroxSimStrings.Localizable.Home.Action.progress,
+            accessory: makeRowArrow(),
+            action: #selector(progressTapped)
+        ))
+        progressContainer.isHidden = true
+        progressRow = progressContainer
+        quickStack.addArrangedSubview(progressContainer)
+
+        quickCard.addSubview(quickStack)
+        NSLayoutConstraint.activate([
+            quickStack.topAnchor.constraint(equalTo: quickCard.topAnchor),
+            quickStack.leadingAnchor.constraint(equalTo: quickCard.leadingAnchor),
+            quickStack.trailingAnchor.constraint(equalTo: quickCard.trailingAnchor),
+            quickStack.bottomAnchor.constraint(equalTo: quickCard.bottomAnchor)
+        ])
+        container.addArrangedSubview(quickCard)
+
+        return container
+    }
+
+    private func makeCompactCardRow(
+        symbolName: String,
+        symbolTint: UIColor = DesignTokens.Color.accent,
+        title: String,
+        accessory: UIView,
+        action: Selector
+    ) -> UIButton {
+        let button = UIButton(type: .custom)
+
+        let iconPod = UIView()
+        iconPod.backgroundColor = symbolTint.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 11
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.isUserInteractionEnabled = false
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let icon = UIImageView(image: UIImage(
+            systemName: symbolName,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        ))
+        icon.tintColor = symbolTint
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(icon)
+
+        let titleLabel = UILabel()
+        titleLabel.text = title
+        titleLabel.font = .systemFont(ofSize: 14, weight: .bold)
+        titleLabel.textColor = DesignTokens.Color.textPrimary
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.75
+
+        accessory.setContentHuggingPriority(.required, for: .horizontal)
+        accessory.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [iconPod, titleLabel, accessory])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 12
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(row)
+
+        NSLayoutConstraint.activate([
+            button.heightAnchor.constraint(equalToConstant: 58),
+            iconPod.widthAnchor.constraint(equalToConstant: 36),
+            iconPod.heightAnchor.constraint(equalToConstant: 36),
+            icon.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 17),
+            icon.heightAnchor.constraint(equalToConstant: 17),
+            row.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 14),
+            row.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -14),
+            row.centerYAnchor.constraint(equalTo: button.centerYAnchor)
+        ])
+
+        button.accessibilityLabel = title
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
     }
 
     private func makeCaptionLabel(_ text: String) -> UILabel {
@@ -419,85 +680,131 @@ final class HomeViewController: UIViewController {
         return label
     }
 
-    /// 구간별 목표 표. 앞의 몇 줄만 보여주고 나머지는 상세 화면으로 넘긴다.
+    /// 구간별 목표 칩 스트립. 앞의 몇 개만 보여주고 나머지는 상세 화면으로 넘긴다.
     private func rebuildPlanRows(_ blocks: [PlanBlock]) {
         planStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        planScrollView.isHidden = blocks.isEmpty
         guard !blocks.isEmpty else { return }
 
-        planStack.addArrangedSubview(makePlanRow(tag: "#", title: "SEGMENT", value: "TARGET", isHeader: true, isStation: false))
         for block in blocks.prefix(planPreviewCount) {
-            planStack.addArrangedSubview(makePlanRow(
-                tag: block.tag,
-                title: block.title,
-                value: DurationFormatter.ms(block.goalSeconds),
-                isHeader: false,
-                isStation: block.isStation
-            ))
+            planStack.addArrangedSubview(makeSegmentChip(block))
         }
 
         let remaining = blocks.count - planPreviewCount
         if remaining > 0 {
-            let more = UIButton(type: .system)
-            more.setAttributedTitle(NSAttributedString(
-                string: "+ \(remaining) MORE",
-                attributes: [
-                    .font: UIFont.systemFont(ofSize: 10, weight: .bold),
-                    .foregroundColor: DesignTokens.Color.textSecondary,
-                    .kern: 1.5
-                ]
-            ), for: .normal)
-            more.addTarget(self, action: #selector(editPlanTapped), for: .touchUpInside)
-            more.heightAnchor.constraint(equalToConstant: 30).isActive = true
-            planStack.addArrangedSubview(more)
+            var moreConfig = UIButton.Configuration.filled()
+            moreConfig.baseBackgroundColor = DesignTokens.Color.surfaceElevated
+            moreConfig.baseForegroundColor = DesignTokens.Color.textSecondary
+            moreConfig.cornerStyle = .capsule
+            moreConfig.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 10, bottom: 5, trailing: 10)
+            let moreText = isKoreanLocale ? "+\(remaining) 구간 ›" : "+\(remaining) more ›"
+            var attr = AttributedString(moreText)
+            attr.font = .systemFont(ofSize: 11, weight: .semibold)
+            moreConfig.attributedTitle = attr
+            let moreButton = UIButton(configuration: moreConfig)
+            moreButton.addTarget(self, action: #selector(editPlanTapped), for: .touchUpInside)
+            moreButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            planStack.addArrangedSubview(moreButton)
         }
     }
 
-    private func makePlanRow(tag: String, title: String, value: String, isHeader: Bool, isStation: Bool) -> UIView {
-        let captionFont = UIFont.systemFont(ofSize: 10, weight: .bold)
-        let secondary = DesignTokens.Color.textSecondary
+    private func makeSegmentChip(_ block: PlanBlock) -> UIView {
+        let chip = UIView()
+        chip.backgroundColor = DesignTokens.Color.surfaceDeep
+        chip.layer.cornerRadius = 14
+        chip.layer.cornerCurve = .continuous
+        chip.layer.borderWidth = 0.5
+        chip.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        chip.clipsToBounds = true
+        chip.translatesAutoresizingMaskIntoConstraints = false
 
         let tagLabel = UILabel()
-        tagLabel.text = tag
-        tagLabel.font = isHeader ? captionFont : DesignTokens.Font.number(10, weight: .bold)
-        tagLabel.textColor = isStation ? DesignTokens.Color.accent : secondary
-        tagLabel.widthAnchor.constraint(equalToConstant: 26).isActive = true
+        tagLabel.text = block.tag
+        tagLabel.font = DesignTokens.Font.number(10, weight: .heavy)
+        tagLabel.textColor = block.isStation ? DesignTokens.Color.accent : DesignTokens.Color.runAccent
 
         let titleLabel = UILabel()
-        titleLabel.font = isHeader ? captionFont : .systemFont(ofSize: 13, weight: .semibold)
-        titleLabel.textColor = isHeader ? secondary : DesignTokens.Color.textPrimary
-        if isHeader { titleLabel.setTracked(title, kern: 1) } else { titleLabel.text = title }
-        titleLabel.adjustsFontSizeToFitWidth = true
-        titleLabel.minimumScaleFactor = 0.75
+        titleLabel.text = block.title
+        titleLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
+        titleLabel.textColor = DesignTokens.Color.textPrimary
 
-        let valueLabel = UILabel()
-        valueLabel.font = isHeader ? captionFont : DesignTokens.Font.number(13, weight: .semibold)
-        valueLabel.textColor = isHeader ? secondary : DesignTokens.Color.textPrimary
-        valueLabel.textAlignment = .right
-        if isHeader { valueLabel.setTracked(value, kern: 1) } else { valueLabel.text = value }
-        valueLabel.setContentHuggingPriority(.required, for: .horizontal)
-        valueLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let timeLabel = UILabel()
+        timeLabel.text = DurationFormatter.ms(block.goalSeconds)
+        timeLabel.font = DesignTokens.Font.number(10.5, weight: .semibold)
+        timeLabel.textColor = DesignTokens.Color.textSecondary
 
-        let row = UIStackView(arrangedSubviews: [tagLabel, titleLabel, valueLabel])
+        let arranged: [UIView] = block.isStation
+            ? [tagLabel, titleLabel, timeLabel]
+            : [tagLabel, timeLabel]
+        let row = UIStackView(arrangedSubviews: arranged)
         row.axis = .horizontal
         row.alignment = .center
-        row.spacing = 8
-        row.heightAnchor.constraint(equalToConstant: isHeader ? 22 : 28).isActive = true
-        return row
+        row.spacing = 5
+        row.translatesAutoresizingMaskIntoConstraints = false
+        chip.addSubview(row)
+
+        NSLayoutConstraint.activate([
+            chip.heightAnchor.constraint(equalToConstant: 28),
+            row.leadingAnchor.constraint(equalTo: chip.leadingAnchor, constant: 10),
+            row.trailingAnchor.constraint(equalTo: chip.trailingAnchor, constant: -10),
+            row.centerYAnchor.constraint(equalTo: chip.centerYAnchor)
+        ])
+        return chip
     }
 
     private func makeStartButton() -> UIView {
-        let button = UIButton(type: .system)
-        button.backgroundColor = DesignTokens.Color.accent
-        button.setAttributedTitle(NSAttributedString(
-            string: HyroxSimStrings.Localizable.Button.startWorkout.uppercased(),
-            attributes: [
-                .font: DesignTokens.Font.wide(16, weight: .heavy),
-                .foregroundColor: UIColor.black,
-                .kern: 1.2
-            ]
-        ), for: .normal)
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = DesignTokens.Color.accent
+        config.baseForegroundColor = .black
+        config.cornerStyle = .capsule
+        config.image = UIImage(
+            systemName: "bolt.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .black)
+        )
+        config.imagePlacement = .leading
+        config.imagePadding = 6
+        var title = AttributedString(HyroxSimStrings.Localizable.Button.startWorkout)
+        title.font = .systemFont(ofSize: 15.5, weight: .heavy)
+        config.attributedTitle = title
+
+        let button = UIButton(configuration: config)
+        button.layer.cornerRadius = 26
+        button.layer.cornerCurve = .continuous
+        button.layer.shadowColor = DesignTokens.Color.accent.cgColor
+        button.layer.shadowOpacity = 0.25
+        button.layer.shadowRadius = 14
+        button.layer.shadowOffset = CGSize(width: 0, height: 5)
+        button.accessibilityLabel = HyroxSimStrings.Localizable.Button.startWorkout
         button.addTarget(self, action: #selector(startTapped), for: .touchUpInside)
-        button.heightAnchor.constraint(equalToConstant: 54).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        return button
+    }
+
+    private func makeCreateCustomButton() -> UIView {
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = DesignTokens.Color.surfaceElevated
+        config.baseForegroundColor = DesignTokens.Color.textPrimary
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        config.image = UIImage(
+            systemName: "plus",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
+        )
+        config.imagePlacement = .leading
+        config.imagePadding = 5
+        var title = AttributedString(isKoreanLocale ? "커스텀" : "Custom")
+        title.font = .systemFont(ofSize: 13.5, weight: .semibold)
+        config.attributedTitle = title
+
+        let button = UIButton(configuration: config)
+        button.layer.cornerRadius = 26
+        button.layer.cornerCurve = .continuous
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.accessibilityLabel = HyroxSimStrings.Localizable.Home.Action.createCustom
+        button.addTarget(self, action: #selector(newWorkoutTapped), for: .touchUpInside)
+        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 102).isActive = true
         return button
     }
 
@@ -508,23 +815,12 @@ final class HomeViewController: UIViewController {
         savedTemplatesStack.isHidden = viewModel.customTemplates.isEmpty
         guard !viewModel.customTemplates.isEmpty else { return }
 
-        let header = UILabel()
-        header.font = .systemFont(ofSize: 10, weight: .bold)
-        header.textColor = DesignTokens.Color.textSecondary
-        header.setTracked("SAVED TEMPLATES", kern: 1.5)
-        let headerContainer = UIView()
-        header.translatesAutoresizingMaskIntoConstraints = false
-        headerContainer.addSubview(header)
-        NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: headerContainer.topAnchor, constant: 28),
-            header.leadingAnchor.constraint(equalTo: headerContainer.leadingAnchor),
-            header.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor, constant: -10)
-        ])
+        let headerContainer = makeSectionCaption("SAVED TEMPLATES")
         savedTemplatesStack.addArrangedSubview(headerContainer)
-        savedTemplatesStack.addArrangedSubview(makeHairline())
+        savedTemplatesStack.setCustomSpacing(10, after: headerContainer)
 
         for (index, template) in viewModel.customTemplates.enumerated() {
-            savedTemplatesStack.addArrangedSubview(makeCustomTemplateRow(template: template, index: index))
+            savedTemplatesStack.addArrangedSubview(makeCustomTemplateCard(template: template, index: index))
         }
     }
 
@@ -575,34 +871,59 @@ final class HomeViewController: UIViewController {
         return line
     }
 
-    /// Full-width text row with a hairline underneath.
-    private func makeRow(title: String, subtitle: String?, accessory: UIView?) -> UIButton {
+    private func makeCustomTemplateCard(template: WorkoutTemplate, index: Int) -> UIView {
         let button = UIButton(type: .custom)
+        button.backgroundColor = DesignTokens.Color.surface
+        button.layer.cornerRadius = 20
+        button.layer.cornerCurve = .continuous
+        button.clipsToBounds = true
+        button.layer.borderWidth = 0.5
+        button.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        button.tag = index
+        button.addTarget(self, action: #selector(customTemplateTapped(_:)), for: .touchUpInside)
+        button.addInteraction(UIContextMenuInteraction(delegate: self))
+        button.accessibilityLabel = template.name
+
+        let iconPod = UIView()
+        iconPod.backgroundColor = DesignTokens.Color.runAccent.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 11
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.isUserInteractionEnabled = false
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let icon = UIImageView(image: UIImage(
+            systemName: "slider.horizontal.3",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        ))
+        icon.tintColor = DesignTokens.Color.runAccent
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(icon)
 
         let titleLabel = UILabel()
-        titleLabel.text = title.uppercased()
-        titleLabel.font = .systemFont(ofSize: 13, weight: .bold)
+        titleLabel.text = template.name.uppercased()
+        titleLabel.font = .systemFont(ofSize: 14.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textPrimary
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.75
 
-        let textStack = UIStackView(arrangedSubviews: [titleLabel])
+        let subtitleLabel = UILabel()
+        subtitleLabel.text = customTemplateSummary(for: template)
+        subtitleLabel.font = DesignTokens.Font.number(12, weight: .medium)
+        subtitleLabel.textColor = DesignTokens.Color.textSecondary
+
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
         textStack.axis = .vertical
         textStack.spacing = 3
-        if let subtitle {
-            let subtitleLabel = UILabel()
-            subtitleLabel.text = subtitle
-            subtitleLabel.font = .systemFont(ofSize: 11, weight: .medium)
-            subtitleLabel.textColor = DesignTokens.Color.textSecondary
-            textStack.addArrangedSubview(subtitleLabel)
-        }
 
-        let row = UIStackView(arrangedSubviews: [textStack])
-        if let accessory {
-            accessory.setContentHuggingPriority(.required, for: .horizontal)
-            accessory.setContentCompressionResistancePriority(.required, for: .horizontal)
-            row.addArrangedSubview(accessory)
-        }
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
+        chevron.tintColor = DesignTokens.Color.textTertiary
+        chevron.contentMode = .scaleAspectFit
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [iconPod, textStack, chevron])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = 12
@@ -610,36 +931,20 @@ final class HomeViewController: UIViewController {
         row.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(row)
 
-        let line = makeHairline()
-        line.translatesAutoresizingMaskIntoConstraints = false
-        line.isUserInteractionEnabled = false
-        button.addSubview(line)
-
         NSLayoutConstraint.activate([
-            button.heightAnchor.constraint(greaterThanOrEqualToConstant: subtitle == nil ? 50 : 58),
-            row.leadingAnchor.constraint(equalTo: button.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: button.trailingAnchor),
-            row.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-            line.leadingAnchor.constraint(equalTo: button.leadingAnchor),
-            line.trailingAnchor.constraint(equalTo: button.trailingAnchor),
-            line.bottomAnchor.constraint(equalTo: button.bottomAnchor)
+            iconPod.widthAnchor.constraint(equalToConstant: 36),
+            iconPod.heightAnchor.constraint(equalToConstant: 36),
+            icon.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 17),
+            icon.heightAnchor.constraint(equalToConstant: 17),
+
+            row.topAnchor.constraint(equalTo: button.topAnchor, constant: 14),
+            row.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -14),
+            row.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 14),
+            row.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -14)
         ])
 
-        button.accessibilityLabel = title
-        return button
-    }
-
-    private func makeLinkRow(title: String, accessory: UIView, action: Selector) -> UIView {
-        let button = makeRow(title: title, subtitle: nil, accessory: accessory)
-        button.addTarget(self, action: action, for: .touchUpInside)
-        return button
-    }
-
-    private func makeCustomTemplateRow(template: WorkoutTemplate, index: Int) -> UIView {
-        let button = makeRow(title: template.name, subtitle: customTemplateSummary(for: template), accessory: nil)
-        button.tag = index
-        button.addTarget(self, action: #selector(customTemplateTapped(_:)), for: .touchUpInside)
-        button.addInteraction(UIContextMenuInteraction(delegate: self))
         return button
     }
 
@@ -699,6 +1004,7 @@ final class HomeViewController: UIViewController {
     @objc private func levelTapped() { delegate?.homeDidTapLevel() }
     @objc private func raceArchiveTapped() { delegate?.homeDidTapRaceArchive() }
     @objc private func seasonReportTapped() { delegate?.homeDidTapSeasonReport() }
+    @objc private func venueSimTapped() { delegate?.homeDidTapVenueSim(for: selectedPreset) }
 }
 
 // MARK: - UIContextMenuInteractionDelegate

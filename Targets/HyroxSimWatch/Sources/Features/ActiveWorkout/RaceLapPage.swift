@@ -9,7 +9,7 @@ import SwiftUI
 import WatchKit
 import HyroxCore
 
-/// 랩 카운터 페이지 — 워치 운동 화면의 세 번째 페이지.
+/// 랩 카운터 페이지 — 워치 운동 화면의 두 번째 페이지.
 ///
 /// 대회장에서는 런 랩을 선수가 직접 센다. 누락하면 3분/5분/7분 또는 실격이라
 /// 가장 가까운 화면(손목)에 큰 숫자로 두고, 크라운·탭·버튼 셋 다로 올릴 수 있게 했다.
@@ -28,14 +28,18 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
     private static var maxLaps: Double { 99 }
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text("LAP")
-                .font(.system(size: 12, weight: .black))
-                // 지금 구간 색을 그대로 써서 어느 런의 랩인지 한눈에 이어 보이게 한다.
-                .foregroundStyle(model.isLapCounterAvailable ? accentColor : .white.opacity(0.4))
+        VStack(spacing: 6) {
+            WatchFrostedPill(
+                text: "LAP",
+                tint: model.isLapCounterAvailable ? accentColor : .white.opacity(0.45),
+                fontSize: 10,
+                horizontalPadding: 10,
+                verticalPadding: 3,
+                glow: model.isLapCounterAvailable
+            )
 
             Text("\(model.lapCount)")
-                .font(.system(size: 64, weight: .black, design: .rounded).monospacedDigit())
+                .font(.system(size: 60, weight: .black, design: .rounded).monospacedDigit())
                 .foregroundStyle(model.isLapCounterAvailable ? .white : .white.opacity(0.35))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -46,14 +50,26 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
                 }
                 .accessibilityLabel(Strings.addLap)
 
-            HStack(spacing: 16) {
-                stepButton(symbol: "minus", label: Strings.removeLap) {
+            HStack(spacing: 14) {
+                stepButton(
+                    symbol: "minus",
+                    label: Strings.removeLap,
+                    fill: WatchTheme.surfaceElevated,
+                    rim: WatchTheme.rimSubtle,
+                    tint: .white
+                ) {
                     model.decrementLap()
                 }
                 .disabled(model.lapCount == 0)
                 .opacity(model.lapCount == 0 ? 0.35 : 1)
 
-                stepButton(symbol: "plus", label: Strings.addLap) {
+                stepButton(
+                    symbol: "plus",
+                    label: Strings.addLap,
+                    fill: accentColor.opacity(0.20),
+                    rim: accentColor.opacity(0.45),
+                    tint: accentColor
+                ) {
                     model.incrementLap()
                 }
             }
@@ -63,14 +79,14 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
             } else {
                 Text(Strings.lapHint)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(WatchTheme.textTertiary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 10)
-        .background(Color.black.ignoresSafeArea())
+        .background(WatchTheme.backgroundOLED.ignoresSafeArea())
         .focusable()
         .digitalCrownRotation(
             $crownValue,
@@ -96,21 +112,32 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
 
     /// 누적 델타 — 레이스 페이지에서는 이 숫자가 주인공이다.
     private var totalDeltaBlock: some View {
-        VStack(spacing: 0) {
+        let deltaColor = WatchTheme.deltaColor(isOverGoal: model.isOverTotalGoal)
+        return HStack(spacing: 6) {
             Text("TOTAL")
-                .font(.system(size: 10, weight: .black, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .foregroundStyle(WatchTheme.textSecondary)
+
             Text(model.totalDeltaText)
-                .font(.system(size: 30, weight: .black, design: .rounded).monospacedDigit())
-                .foregroundStyle(model.isOverTotalGoal ? .red : .green)
+                .font(.system(size: 18, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(deltaColor)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(deltaColor.opacity(0.15)))
+        .overlay {
+            Capsule().strokeBorder(deltaColor.opacity(0.38), lineWidth: 0.5)
         }
     }
 
     private func stepButton(
         symbol: String,
         label: String,
+        fill: Color,
+        rim: Color,
+        tint: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -119,9 +146,12 @@ struct RaceLapPage<Model: WorkoutDisplaying & AnyObject>: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 42, height: 32)
-                .background(Color.white.opacity(0.12), in: Capsule())
+                .foregroundStyle(tint)
+                .frame(width: 46, height: 32)
+                .background(Capsule().fill(fill))
+                .overlay {
+                    Capsule().strokeBorder(rim, lineWidth: 0.5)
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

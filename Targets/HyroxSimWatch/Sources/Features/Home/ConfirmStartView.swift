@@ -18,8 +18,6 @@ struct ConfirmStartView: View {
     @State private var resolvedTemplate: WorkoutTemplate
     private let goalOverrideStore = TemplateGoalOverrideStore()
 
-    private let accent = Color(red: 1.0, green: 0.84, blue: 0.0)
-
     init(
         template: WorkoutTemplate,
         persistence: PersistenceController,
@@ -34,54 +32,101 @@ struct ConfirmStartView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(resolvedTemplate.isBuiltIn ? (resolvedTemplate.division?.displayName ?? resolvedTemplate.name) : resolvedTemplate.name)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: 10) {
+                briefingCard
 
-            let stations = resolvedTemplate.segments.filter { $0.type == .station }.count
-            Text("\(stations) stations")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.gray)
-
-            goalLabel
-
-            Button {
-                showActive = true
-            } label: {
-                Label("Start", systemImage: "play.fill")
-                    .font(.system(size: 17, weight: .bold))
+                Button {
+                    showActive = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 13, weight: .black))
+                        Text("Start Workout")
+                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(Capsule().fill(WatchTheme.voltGold))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(accent)
-            .foregroundStyle(.black)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
         }
-        .padding()
-        .background(Color.black)
+        .background(WatchTheme.backgroundObsidian.ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(for: .hyroxTemplateGoalOverrideUpdated)) { _ in
             resolvedTemplate = goalOverrideStore.resolvedTemplate(from: template)
         }
         .navigationDestination(isPresented: $showActive) {
-            ActiveWorkoutView(template: resolvedTemplate, persistence: persistence, syncCoordinator: syncCoordinator, navigationPath: $navigationPath)
-                .navigationBarBackButtonHidden(true)
+            ActiveWorkoutView(
+                template: resolvedTemplate,
+                persistence: persistence,
+                syncCoordinator: syncCoordinator,
+                navigationPath: $navigationPath
+            )
+            .navigationBarBackButtonHidden(true)
         }
     }
 
-    @ViewBuilder
-    private var goalLabel: some View {
+    private var briefingCard: some View {
         let total = Int(resolvedTemplate.estimatedDurationSeconds.rounded())
-        VStack(spacing: 2) {
-            Text("GOAL")
-                .font(.system(size: 9, weight: .black))
-                .foregroundStyle(accent)
-                .tracking(0.5)
-            Text(formatHMS(total))
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
+        let badge = WatchTheme.divisionBadge(for: resolvedTemplate.division)
+
+        return VStack(spacing: 8) {
+            if let badge {
+                WatchFrostedPill(text: badge.label, tint: badge.tint, fontSize: 9, horizontalPadding: 8, verticalPadding: 3)
+            } else if !resolvedTemplate.isBuiltIn {
+                WatchFrostedPill(text: "CUSTOM", tint: WatchTheme.runCyan, fontSize: 9, horizontalPadding: 8, verticalPadding: 3)
+            }
+
+            Text(resolvedTemplate.isBuiltIn ? (resolvedTemplate.division?.displayName ?? resolvedTemplate.name) : resolvedTemplate.name)
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(.white)
-                .monospacedDigit()
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+
+            Text(rhythmSummaryText)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(WatchTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+
+            VStack(spacing: 2) {
+                Text("GOAL")
+                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .foregroundStyle(WatchTheme.voltGold)
+                    .tracking(0.8)
+
+                Text(formatHMS(total))
+                    .font(.system(size: 24, weight: .black, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+            .padding(.top, 2)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .watchCard(cornerRadius: 16, glowColor: WatchTheme.voltGold)
+    }
+
+    private var rhythmSummaryText: String {
+        let runs = resolvedTemplate.segments.filter { $0.type == .run }.count
+        let stations = resolvedTemplate.segments.filter { $0.type == .station }.count
+        if runs == 8 && stations == 8 {
+            return "8×1km Run + 8 Stations"
+        }
+        if runs > 0 && stations > 0 {
+            return "\(runs)×Run + \(stations) Stations"
+        }
+        if runs > 0 {
+            return "\(runs)×Run"
+        }
+        return "\(stations) Stations"
     }
 
     private func formatHMS(_ seconds: Int) -> String {

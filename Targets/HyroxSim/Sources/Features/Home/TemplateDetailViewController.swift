@@ -122,20 +122,20 @@ final class TemplateDetailViewController: UIViewController {
         footerContainer.backgroundColor = DesignTokens.Color.background
         view.addSubview(footerContainer)
 
-        let separator = UIView()
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        separator.backgroundColor = DesignTokens.Color.hairline
-        footerContainer.addSubview(separator)
-
         startButton.setAttributedTitle(NSAttributedString(
-            string: HyroxSimStrings.Localizable.Button.startWorkout.uppercased(),
+            string: HyroxSimStrings.Localizable.Button.startWorkout,
             attributes: [
-                .font: DesignTokens.Font.wide(16, weight: .heavy),
-                .foregroundColor: UIColor.black,
-                .kern: 1.2
+                .font: UIFont.systemFont(ofSize: 16, weight: .heavy),
+                .foregroundColor: UIColor.black
             ]
         ), for: .normal)
         startButton.backgroundColor = DesignTokens.Color.accent
+        startButton.layer.cornerRadius = 26
+        startButton.layer.cornerCurve = .continuous
+        startButton.layer.shadowColor = DesignTokens.Color.accent.cgColor
+        startButton.layer.shadowOpacity = 0.22
+        startButton.layer.shadowRadius = 12
+        startButton.layer.shadowOffset = CGSize(width: 0, height: 4)
         startButton.translatesAutoresizingMaskIntoConstraints = false
         startButton.addTarget(self, action: #selector(startTapped), for: .touchUpInside)
         footerContainer.addSubview(startButton)
@@ -145,15 +145,10 @@ final class TemplateDetailViewController: UIViewController {
             footerContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             footerContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            separator.topAnchor.constraint(equalTo: footerContainer.topAnchor),
-            separator.leadingAnchor.constraint(equalTo: footerContainer.leadingAnchor),
-            separator.trailingAnchor.constraint(equalTo: footerContainer.trailingAnchor),
-            separator.heightAnchor.constraint(equalToConstant: 1),
-
             startButton.topAnchor.constraint(equalTo: footerContainer.topAnchor, constant: 12),
             startButton.leadingAnchor.constraint(equalTo: footerContainer.leadingAnchor, constant: 24),
             startButton.trailingAnchor.constraint(equalTo: footerContainer.trailingAnchor, constant: -24),
-            startButton.heightAnchor.constraint(equalToConstant: 54),
+            startButton.heightAnchor.constraint(equalToConstant: 52),
             startButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
         ])
     }
@@ -187,21 +182,26 @@ final class TemplateDetailViewController: UIViewController {
 
         addSpacer(6)
 
-        metaLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        metaLabel.font = .systemFont(ofSize: 12, weight: .medium)
         metaLabel.textColor = DesignTokens.Color.textSecondary
         metaLabel.numberOfLines = 0
         contentStack.addArrangedSubview(metaLabel)
 
-        addSpacer(20)
-        addSeparator(color: DesignTokens.Color.hairline)
+        addSpacer(18)
         contentStack.addArrangedSubview(makeGoalCard())
-        addSeparator(color: DesignTokens.Color.hairline)
+        addSpacer(12)
 
         let card = UIView()
+        card.backgroundColor = DesignTokens.Color.surface
+        card.layer.cornerRadius = 18
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        card.clipsToBounds = true
         card.heightAnchor.constraint(greaterThanOrEqualToConstant: 68).isActive = true
 
         let titleLabel = UILabel()
-        titleLabel.font = .systemFont(ofSize: 10, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.roxZoneAccent
         titleLabel.setTracked("ROX ZONE", kern: 1.5)
 
@@ -226,27 +226,40 @@ final class TemplateDetailViewController: UIViewController {
         card.addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
-            row.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            row.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
             row.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14)
         ])
 
         contentStack.addArrangedSubview(card)
-        addSeparator(color: DesignTokens.Color.hairline)
-        addSpacer(24)
+        addSpacer(22)
 
         let courseLabel = UILabel()
-        courseLabel.font = .systemFont(ofSize: 10, weight: .bold)
+        courseLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         courseLabel.textColor = DesignTokens.Color.textSecondary
         courseLabel.setTracked("SEGMENTS", kern: 1.5)
         contentStack.addArrangedSubview(courseLabel)
-        addSpacer(8)
-        addSeparator(color: DesignTokens.Color.hairline)
-        addSpacer(8)
+        addSpacer(10)
+
+        let segmentsCard = UIView()
+        segmentsCard.backgroundColor = DesignTokens.Color.surface
+        segmentsCard.layer.cornerRadius = 18
+        segmentsCard.layer.cornerCurve = .continuous
+        segmentsCard.layer.borderWidth = 0.5
+        segmentsCard.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        segmentsCard.clipsToBounds = true
 
         courseRowsStack.axis = .vertical
-        courseRowsStack.spacing = 0
-        contentStack.addArrangedSubview(courseRowsStack)
+        courseRowsStack.spacing = 2
+        courseRowsStack.translatesAutoresizingMaskIntoConstraints = false
+        segmentsCard.addSubview(courseRowsStack)
+        NSLayoutConstraint.activate([
+            courseRowsStack.topAnchor.constraint(equalTo: segmentsCard.topAnchor, constant: 12),
+            courseRowsStack.leadingAnchor.constraint(equalTo: segmentsCard.leadingAnchor, constant: 14),
+            courseRowsStack.trailingAnchor.constraint(equalTo: segmentsCard.trailingAnchor, constant: -14),
+            courseRowsStack.bottomAnchor.constraint(equalTo: segmentsCard.bottomAnchor, constant: -12)
+        ])
+        contentStack.addArrangedSubview(segmentsCard)
         addSpacer(24)
     }
 
@@ -350,13 +363,19 @@ final class TemplateDetailViewController: UIViewController {
     private func makeGoalCard() -> UIView {
         let card = UIView()
         card.isUserInteractionEnabled = true
+        card.backgroundColor = DesignTokens.Color.surface
+        card.layer.cornerRadius = 18
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        card.clipsToBounds = true
 
         let titleLabel = UILabel()
-        titleLabel.font = .systemFont(ofSize: 10, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textSecondary
         titleLabel.setTracked("GOAL", kern: 1.5)
 
-        goalValueLabel.font = DesignTokens.Font.number(22)
+        goalValueLabel.font = DesignTokens.Font.number(24)
         goalValueLabel.textColor = .white
 
         goalHintLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -367,7 +386,7 @@ final class TemplateDetailViewController: UIViewController {
         labels.spacing = 4
 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
-        chevron.tintColor = DesignTokens.Color.textSecondary
+        chevron.tintColor = DesignTokens.Color.textTertiary
         chevron.contentMode = .scaleAspectFit
         chevron.translatesAutoresizingMaskIntoConstraints = false
         chevron.widthAnchor.constraint(equalToConstant: 14).isActive = true
@@ -381,8 +400,8 @@ final class TemplateDetailViewController: UIViewController {
         card.addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
-            row.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            row.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
             row.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14)
         ])
 
@@ -404,29 +423,45 @@ final class TemplateDetailViewController: UIViewController {
 
         if let num {
             let badge = UIView()
-            badge.backgroundColor = color
+            badge.backgroundColor = color.withAlphaComponent(0.16)
+            badge.layer.cornerRadius = 10
+            badge.layer.cornerCurve = .continuous
+            badge.clipsToBounds = true
             badge.translatesAutoresizingMaskIntoConstraints = false
-            badge.widthAnchor.constraint(equalToConstant: 28).isActive = true
-            badge.heightAnchor.constraint(equalToConstant: 18).isActive = true
+            badge.widthAnchor.constraint(equalToConstant: 30).isActive = true
+            badge.heightAnchor.constraint(equalToConstant: 20).isActive = true
             let lbl = UILabel()
             lbl.text = num
-            lbl.font = .systemFont(ofSize: 10, weight: .black)
-            lbl.textColor = .black
+            lbl.font = DesignTokens.Font.number(10, weight: .black)
+            lbl.textColor = color
             lbl.textAlignment = .center
             lbl.translatesAutoresizingMaskIntoConstraints = false
             badge.addSubview(lbl)
             NSLayoutConstraint.activate([lbl.centerXAnchor.constraint(equalTo: badge.centerXAnchor), lbl.centerYAnchor.constraint(equalTo: badge.centerYAnchor)])
             row.addArrangedSubview(badge)
         } else {
-            let spacer = UIView()
-            spacer.widthAnchor.constraint(equalToConstant: 28).isActive = true
-            row.addArrangedSubview(spacer)
+            let dotSlot = UIView()
+            dotSlot.translatesAutoresizingMaskIntoConstraints = false
+            dotSlot.widthAnchor.constraint(equalToConstant: 30).isActive = true
+            dotSlot.heightAnchor.constraint(equalToConstant: 20).isActive = true
+            let dot = UIView()
+            dot.backgroundColor = color.withAlphaComponent(dimmed ? 0.55 : 0.9)
+            dot.layer.cornerRadius = 3.5
+            dot.translatesAutoresizingMaskIntoConstraints = false
+            dotSlot.addSubview(dot)
+            NSLayoutConstraint.activate([
+                dot.centerXAnchor.constraint(equalTo: dotSlot.centerXAnchor),
+                dot.centerYAnchor.constraint(equalTo: dotSlot.centerYAnchor),
+                dot.widthAnchor.constraint(equalToConstant: 7),
+                dot.heightAnchor.constraint(equalToConstant: 7)
+            ])
+            row.addArrangedSubview(dotSlot)
         }
 
-        let alpha: CGFloat = dimmed ? 0.4 : 1.0
+        let alpha: CGFloat = dimmed ? 0.5 : 1.0
         let nameLabel = UILabel()
         nameLabel.text = title
-        nameLabel.font = num != nil ? .systemFont(ofSize: 14, weight: .bold) : .systemFont(ofSize: 13, weight: .regular)
+        nameLabel.font = num != nil ? .systemFont(ofSize: 14, weight: .bold) : .systemFont(ofSize: 13, weight: .medium)
         nameLabel.textColor = UIColor.white.withAlphaComponent(alpha)
         row.addArrangedSubview(nameLabel)
 
@@ -444,10 +479,10 @@ final class TemplateDetailViewController: UIViewController {
         row.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(row)
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: container.topAnchor, constant: 5),
+            row.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
             row.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -5)
+            row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -6)
         ])
         stackView.addArrangedSubview(container)
     }

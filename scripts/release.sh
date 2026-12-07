@@ -79,14 +79,15 @@ echo "▸ 아카이브 완료: $ARCHIVE"
 # 실패하므로 여기서 먼저 잡는다.
 APP="$ARCHIVE/Products/Applications/HyroxSim.app"
 # `Authority` 줄은 -dvv 에서만 나온다 (-dv 로는 서명된 아카이브도 서명 없음으로 보인다).
-if ! codesign -dvv "$APP" 2>&1 | grep -q "Authority"; then
+CODESIGN_INFO="$(codesign -dvv "$APP" 2>&1 || true)"
+if ! printf '%s\n' "$CODESIGN_INFO" | grep -q "Authority"; then
     echo
     echo "  ✗ 서명되지 않은 아카이브다. App Store 에 업로드할 수 없다."
     echo "    Xcode → Settings → Accounts 에 Apple ID 를 추가하거나,"
     echo "    ASC_KEY_ID / ASC_ISSUER_ID 를 설정한 뒤 다시 실행할 것."
     exit 2
 fi
-echo "  서명: $(codesign -dvv "$APP" 2>&1 | grep Authority | head -1 | sed 's/^Authority=//')"
+echo "  서명: $(printf '%s\n' "$CODESIGN_INFO" | grep Authority | head -1 | sed 's/^Authority=//')"
 
 if [[ "$MODE" != "upload" ]]; then
     echo "  업로드까지 하려면: $0 upload"

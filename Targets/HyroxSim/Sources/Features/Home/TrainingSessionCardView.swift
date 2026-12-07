@@ -9,15 +9,16 @@ import UIKit
 import HyroxCore
 
 /// 홈의 훈련 세션 카드.
-/// `PresetCardCell` 과 같은 시각 언어(surface + 왼쪽 골드 바 + 골드 배지 + 셰브런)를 쓰되,
-/// 캐러셀이 아니라 세로 목록에 들어가므로 설명 줄까지 담을 수 있게 따로 그린다.
+/// `20pt` `.continuous` squircle surface + soft tinted category capsule + 셰브런.
 final class TrainingSessionCardView: UIControl {
 
+    private let cardBackground = TacticalCardView()
     private let badgeView = UIView()
     private let badgeLabel = UILabel()
     private let titleLabel = UILabel()
     private let summaryLabel = UILabel()
     private let detailLabel = UILabel()
+    private let chevronView = UIImageView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -29,33 +30,53 @@ final class TrainingSessionCardView: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            backgroundColor = isHighlighted ? DesignTokens.Color.surface : .clear
+            UIView.animate(
+                withDuration: 0.15,
+                delay: 0,
+                usingSpringWithDamping: 0.85,
+                initialSpringVelocity: 0.5,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.985, y: 0.985)
+                    : .identity
+                self.cardBackground.backgroundColor = self.isHighlighted
+                    ? DesignTokens.Color.surfaceHighlight
+                    : DesignTokens.Color.surface
+                self.cardBackground.layer.borderColor = (self.isHighlighted
+                    ? DesignTokens.Color.borderStrong
+                    : DesignTokens.Color.borderSubtle).cgColor
+            }
         }
     }
 
-    private func setupUI() {
-        // 코스 맵 방향: 카드 대신 헤어라인으로 구분되는 행.
-        backgroundColor = .clear
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        badgeView.layer.cornerRadius = badgeView.bounds.height / 2
+    }
 
-        let hairline = UIView()
-        hairline.translatesAutoresizingMaskIntoConstraints = false
-        hairline.backgroundColor = DesignTokens.Color.hairline
-        hairline.isUserInteractionEnabled = false
-        addSubview(hairline)
+    private func setupUI() {
+        clipsToBounds = false
+
+        cardBackground.isUserInteractionEnabled = false
+        cardBackground.layer.cornerRadius = 20
+        cardBackground.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(cardBackground)
 
         badgeView.translatesAutoresizingMaskIntoConstraints = false
-        badgeView.backgroundColor = DesignTokens.Color.accent
-        badgeView.layer.cornerRadius = DesignTokens.Radius.badge
+        badgeView.backgroundColor = DesignTokens.Color.accentGlow
+        badgeView.layer.cornerCurve = .continuous
+        badgeView.clipsToBounds = true
         badgeView.isUserInteractionEnabled = false
         addSubview(badgeView)
 
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
         badgeLabel.font = .systemFont(ofSize: 10, weight: .black)
-        badgeLabel.textColor = .black
+        badgeLabel.textColor = DesignTokens.Color.accent
         badgeLabel.textAlignment = .center
         badgeView.addSubview(badgeLabel)
 
-        titleLabel.font = .systemFont(ofSize: 15, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 14.5, weight: .bold)
         titleLabel.textColor = DesignTokens.Color.textPrimary
         titleLabel.numberOfLines = 2
 
@@ -63,39 +84,54 @@ final class TrainingSessionCardView: UIControl {
         summaryLabel.textColor = DesignTokens.Color.textSecondary
         summaryLabel.numberOfLines = 3
 
-        detailLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        detailLabel.font = DesignTokens.Font.number(11.5, weight: .semibold)
         detailLabel.textColor = DesignTokens.Color.textTertiary
 
         let textStack = UIStackView(arrangedSubviews: [titleLabel, summaryLabel, detailLabel])
         textStack.axis = .vertical
         textStack.spacing = 4
-        textStack.setCustomSpacing(8, after: summaryLabel)
+        textStack.setCustomSpacing(7, after: summaryLabel)
         textStack.translatesAutoresizingMaskIntoConstraints = false
         textStack.isUserInteractionEnabled = false
         addSubview(textStack)
 
-        NSLayoutConstraint.activate([
-            hairline.leadingAnchor.constraint(equalTo: leadingAnchor),
-            hairline.trailingAnchor.constraint(equalTo: trailingAnchor),
-            hairline.bottomAnchor.constraint(equalTo: bottomAnchor),
-            hairline.heightAnchor.constraint(equalToConstant: 1),
+        chevronView.image = UIImage(systemName: "chevron.right")
+        chevronView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
+        chevronView.tintColor = DesignTokens.Color.textTertiary
+        chevronView.contentMode = .scaleAspectFit
+        chevronView.isUserInteractionEnabled = false
+        chevronView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(chevronView)
 
-            badgeView.topAnchor.constraint(equalTo: topAnchor, constant: 16),
-            badgeView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            badgeView.widthAnchor.constraint(equalToConstant: 36),
-            badgeView.heightAnchor.constraint(equalToConstant: 20),
+        NSLayoutConstraint.activate([
+            cardBackground.topAnchor.constraint(equalTo: topAnchor),
+            cardBackground.leadingAnchor.constraint(equalTo: leadingAnchor),
+            cardBackground.trailingAnchor.constraint(equalTo: trailingAnchor),
+            cardBackground.bottomAnchor.constraint(equalTo: bottomAnchor),
+
+            badgeView.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            badgeView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            badgeView.widthAnchor.constraint(equalToConstant: 42),
+            badgeView.heightAnchor.constraint(equalToConstant: 22),
             badgeLabel.centerXAnchor.constraint(equalTo: badgeView.centerXAnchor),
             badgeLabel.centerYAnchor.constraint(equalTo: badgeView.centerYAnchor),
 
+            chevronView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            chevronView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            chevronView.widthAnchor.constraint(equalToConstant: 12),
+
             textStack.topAnchor.constraint(equalTo: topAnchor, constant: 14),
             textStack.leadingAnchor.constraint(equalTo: badgeView.trailingAnchor, constant: 12),
-            textStack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            textStack.trailingAnchor.constraint(equalTo: chevronView.leadingAnchor, constant: -10),
             textStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14)
         ])
     }
 
     func configure(with item: HomeViewModel.TrainingSessionItem) {
         let template = item.template
+        let tint = Self.tintColor(for: item.kind)
+        badgeView.backgroundColor = tint.withAlphaComponent(0.15)
+        badgeLabel.textColor = tint
         badgeLabel.text = TrainingSessionLocalization.badge(for: item.kind)
         titleLabel.text = template.name.uppercased()
         summaryLabel.text = TrainingSessionLocalization.summary(for: item.kind)
@@ -111,5 +147,18 @@ final class TrainingSessionCardView: UIControl {
         accessibilityLabel = "\(template.name). \(summaryLabel.text ?? "")"
         isAccessibilityElement = true
         accessibilityTraits = .button
+    }
+
+    private static func tintColor(for kind: TrainingSessionKind) -> UIColor {
+        switch kind {
+        case .compromisedRun, .pftBenchmark:
+            return DesignTokens.Color.runAccent
+        case .roxZoneDrill:
+            return DesignTokens.Color.roxZoneAccent
+        case .wallBallLadder:
+            return DesignTokens.Color.success
+        case .halfSimulation, .stationIntervals:
+            return DesignTokens.Color.accent
+        }
     }
 }

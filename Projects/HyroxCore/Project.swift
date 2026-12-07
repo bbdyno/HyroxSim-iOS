@@ -74,6 +74,11 @@ let project = Project(
                 .glob(
                     pattern: "../../Targets/HyroxCore/Resources/PaceReference/v4/mixedDouble.json",
                     inclusionCondition: .when([.ios])
+                ),
+                // 전 세계 74+ HYROX 대회장 실측 규격·토폴로지 카탈로그 (~45KB).
+                .glob(
+                    pattern: "../../Targets/HyroxCore/Resources/Venues/venues_global.json",
+                    inclusionCondition: .when([.ios])
                 )
             ]
         )

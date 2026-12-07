@@ -16,10 +16,13 @@ public final class AppCoordinator {
 
     private let window: UIWindow
     /// Home-tab nav controller. Named `navigationController` for legacy
-    /// compatibility — all push destinations (Detail, History, etc.) live here.
+    /// compatibility — all push destinations from Home live here.
     private let navigationController: UINavigationController
+    private let arenaNavigationController: UINavigationController
+    private let analyticsNavigationController: UINavigationController
     private let settingsNavigationController: UINavigationController
     private let tabBarController: UITabBarController
+    private weak var arenaViewController: VenueSimulationViewController?
     let persistence: PersistenceController
     private let syncCoordinator: WatchConnectivitySyncCoordinator
     private let workoutMirrorController: WorkoutMirrorController
@@ -45,6 +48,10 @@ public final class AppCoordinator {
     /// All modal presentations (builder sheet, live mirror) use the tab bar
     /// as host so they work regardless of which tab is foregrounded.
     private var presentationHost: UIViewController { tabBarController }
+
+    private var activeNavigationController: UINavigationController {
+        (tabBarController.selectedViewController as? UINavigationController) ?? navigationController
+    }
 
     /// 지금 실제로 화면 맨 위에 있는 VC. 모달이 떠 있어도 present 가 조용히 실패하지 않도록 한다.
     private var topmostPresentedViewController: UIViewController {
@@ -76,6 +83,8 @@ public final class AppCoordinator {
     ) {
         self.window = window
         self.navigationController = UINavigationController()
+        self.arenaNavigationController = UINavigationController()
+        self.analyticsNavigationController = UINavigationController()
         self.settingsNavigationController = UINavigationController()
         self.tabBarController = UITabBarController()
         self.checkpointStore = checkpointStore
@@ -91,12 +100,20 @@ public final class AppCoordinator {
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()
         navAppearance.backgroundColor = DesignTokens.Color.background
+        navAppearance.shadowColor = .clear
         navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navAppearance.largeTitleTextAttributes = [
             .foregroundColor: UIColor.white,
             .font: UIFont.systemFont(ofSize: 34, weight: .black)
         ]
-        for nav in [navigationController, settingsNavigationController] {
+        navAppearance.buttonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
+        navAppearance.doneButtonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
+        for nav in [
+            navigationController,
+            arenaNavigationController,
+            analyticsNavigationController,
+            settingsNavigationController
+        ] {
             nav.navigationBar.standardAppearance = navAppearance
             nav.navigationBar.scrollEdgeAppearance = navAppearance
             nav.navigationBar.compactAppearance = navAppearance
@@ -104,10 +121,11 @@ public final class AppCoordinator {
             nav.navigationBar.prefersLargeTitles = true
         }
 
-        // Tab bar appearance (dark + gold accent)
+        // Tab bar appearance (obsidian + gold accent + subtle rim)
         let tabAppearance = UITabBarAppearance()
         tabAppearance.configureWithOpaqueBackground()
         tabAppearance.backgroundColor = DesignTokens.Color.background
+        tabAppearance.shadowColor = DesignTokens.Color.hairline
         tabBarController.tabBar.standardAppearance = tabAppearance
         tabBarController.tabBar.scrollEdgeAppearance = tabAppearance
         tabBarController.tabBar.tintColor = DesignTokens.Color.accent
@@ -123,15 +141,41 @@ public final class AppCoordinator {
             tag: 0
         )
 
+        let arenaRace = try? persistence.fetchUpcomingRaceTarget()
+        let arenaVC = VenueSimulationViewController(
+            initialTemplate: currentArenaTemplate(for: arenaRace),
+            raceTarget: arenaRace
+        )
+        arenaViewController = arenaVC
+        arenaNavigationController.viewControllers = [arenaVC]
+        arenaNavigationController.tabBarItem = UITabBarItem(
+            title: HyroxSimStrings.Localizable.Tab.arena,
+            image: UIImage(systemName: "map.fill"),
+            tag: 1
+        )
+
+        let analyticsVC = makeAnalyticsHubViewController()
+        analyticsNavigationController.viewControllers = [analyticsVC]
+        analyticsNavigationController.tabBarItem = UITabBarItem(
+            title: HyroxSimStrings.Localizable.Tab.analytics,
+            image: UIImage(systemName: "chart.bar.xaxis"),
+            tag: 2
+        )
+
         let settingsVC = makeSettingsViewController()
         settingsNavigationController.viewControllers = [settingsVC]
         settingsNavigationController.tabBarItem = UITabBarItem(
             title: HyroxSimStrings.Localizable.Tab.settings,
             image: UIImage(systemName: "gearshape.fill"),
-            tag: 1
+            tag: 3
         )
 
-        tabBarController.viewControllers = [navigationController, settingsNavigationController]
+        tabBarController.viewControllers = [
+            navigationController,
+            arenaNavigationController,
+            analyticsNavigationController,
+            settingsNavigationController
+        ]
         window.rootViewController = tabBarController
         window.makeKeyAndVisible()
         PremiumAccess.presentPaywall = { [weak self] feature in self?.presentPaywall(trigger: feature) }
@@ -149,6 +193,18 @@ public final class AppCoordinator {
             Task { @MainActor in
                 self?.tabBarController.selectedIndex = 0
                 self?.showTemplateDetail(template)
+            }
+        }
+        NotificationCenter.default.addObserver(
+            forName: .hyroxTemplateGoalOverrideUpdated, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let race = try? self.persistence.fetchUpcomingRaceTarget()
+                self.arenaViewController?.updateContext(
+                    template: self.currentArenaTemplate(for: race),
+                    raceTarget: race
+                )
             }
         }
         #if DEBUG
@@ -403,11 +459,18 @@ public final class AppCoordinator {
     }
 
     private func refreshHomeIfVisible() {
-        // Trigger viewWillAppear-equivalent reload by popping to root if possible,
-        // or just set a flag. Simplest: call reload if the VC exposes it.
-        // HomeViewController reloads in viewWillAppear, so next appearance is fine.
-        // For immediate update, post a notification.
+        // Trigger viewWillAppear-equivalent reload and refresh Arena context.
+        let race = try? persistence.fetchUpcomingRaceTarget()
+        arenaViewController?.updateContext(
+            template: currentArenaTemplate(for: race),
+            raceTarget: race
+        )
         NotificationCenter.default.post(name: .syncDataUpdated, object: nil)
+    }
+
+    private func currentArenaTemplate(for raceTarget: RaceTarget? = nil) -> WorkoutTemplate {
+        let division = raceTarget?.division ?? lastKnownRaceDivision() ?? .menOpenSingle
+        return templateWithOverrides(HyroxPresets.template(for: division))
     }
 
     private func applyUITestScenarioIfNeeded() {
@@ -546,6 +609,25 @@ public final class AppCoordinator {
         return vc
     }
 
+    private func makeAnalyticsHubViewController() -> UIViewController {
+        let vc = AnalyticsHubViewController(
+            persistence: persistence,
+            paceData: paceData,
+            raceResultStore: raceResultStore
+        )
+        vc.delegate = self
+        return vc
+    }
+
+    private func makeRaceArchiveViewController() -> RaceArchiveViewController {
+        let vc = RaceArchiveViewController(
+            store: raceResultStore,
+            defaultDivision: lastKnownRaceDivision() ?? .menOpenSingle
+        )
+        vc.onShowLevel = { [weak self] workout in self?.showLevel(for: workout) }
+        return vc
+    }
+
     private func makeSettingsViewController() -> UIViewController {
         let vc = SettingsViewController()
         vc.subscription = subscription
@@ -679,6 +761,50 @@ public final class AppCoordinator {
                 self.topmostPresentedViewController.present(nav, animated: false)
             }
         }
+        if arguments.contains("-ShowSettings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.tabBarController.selectedIndex = 3
+            }
+        }
+        if arguments.contains("-ShowGoalSetup") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self else { return }
+                let sampleTarget = RaceTarget(
+                    eventName: "HYROX Seoul (KINTEX)",
+                    city: "Seoul",
+                    date: Date().addingTimeInterval(28 * 86_400),
+                    division: .menOpenSingle,
+                    goalDurationSeconds: 78 * 60
+                )
+                let vc = RaceTargetEditorViewController(target: sampleTarget, defaultDivision: .menOpenSingle)
+                vc.delegate = self
+                let nav = UINavigationController(rootViewController: vc)
+                nav.applyDarkTheme()
+                self.topmostPresentedViewController.present(nav, animated: false)
+            }
+        }
+        if arguments.contains("-ShowVenueSim") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self else { return }
+                let cityOverride: RaceTarget? = {
+                    guard let idx = arguments.firstIndex(of: "-VenueCity"),
+                          arguments.indices.contains(idx + 1) else { return nil }
+                    return RaceTarget(
+                        eventName: arguments[idx + 1],
+                        date: Date().addingTimeInterval(14 * 86_400),
+                        division: .menOpenSingle,
+                        goalDurationSeconds: 80 * 60
+                    )
+                }()
+                let race = cityOverride ?? (try? self.persistence.fetchUpcomingRaceTarget())
+                let template = self.currentArenaTemplate(for: race)
+                VenueSimulationEntry.presentModal(
+                    from: self.topmostPresentedViewController,
+                    template: template,
+                    raceTarget: race
+                )
+            }
+        }
         guard let index = arguments.firstIndex(of: "-ShowPaywall") else { return }
         let trigger = arguments.indices.contains(index + 1)
             ? PremiumFeature(rawValue: arguments[index + 1]) : nil
@@ -787,12 +913,17 @@ extension AppCoordinator: HomeViewControllerDelegate {
     }
 
     func homeDidTapRaceArchive() {
-        let vc = RaceArchiveViewController(
-            store: raceResultStore,
-            defaultDivision: lastKnownRaceDivision() ?? .menOpenSingle
+        navigationController.pushViewController(makeRaceArchiveViewController(), animated: true)
+    }
+
+    func homeDidTapVenueSim(for template: WorkoutTemplate?) {
+        let race = try? persistence.fetchUpcomingRaceTarget()
+        let resolved = templateWithOverrides(template ?? currentArenaTemplate(for: race))
+        VenueSimulationEntry.presentModal(
+            from: topmostPresentedViewController,
+            template: resolved,
+            raceTarget: race
         )
-        vc.onShowLevel = { [weak self] workout in self?.showLevel(for: workout) }
-        navigationController.pushViewController(vc, animated: true)
     }
 
     func homeDidTapLevel() {
@@ -1152,7 +1283,7 @@ extension AppCoordinator {
             return LevelAssessor.assess(finishSeconds: workout.totalActiveDuration, dataset: dataset)?.overallTopPercent
         }
         if fromHistory {
-            navigationController.pushViewController(vc, animated: animated)
+            activeNavigationController.pushViewController(vc, animated: animated)
         } else {
             // After workout: present modally (no "back" destination — builder was dismissed)
             let nav = UINavigationController(rootViewController: vc)
@@ -1207,8 +1338,98 @@ extension AppCoordinator: WorkoutSummaryViewControllerDelegate {
         if presentationHost.presentedViewController != nil {
             presentationHost.dismiss(animated: true)
         } else {
-            navigationController.popViewController(animated: true)
+            activeNavigationController.popViewController(animated: true)
         }
+    }
+
+    func summaryDidTapVenueReplay(for workout: CompletedWorkout) {
+        VenueSimulationEntry.presentModal(
+            from: topmostPresentedViewController,
+            template: workout.reconstructedTemplate,
+            raceTarget: try? persistence.fetchUpcomingRaceTarget(),
+            replayWorkout: workout
+        )
+    }
+}
+
+// MARK: - AnalyticsHubViewControllerDelegate
+
+extension AppCoordinator: AnalyticsHubViewControllerDelegate {
+
+    func analyticsDidTapLevel() {
+        homeDidTapLevel()
+    }
+
+    func analyticsDidTapHistory() {
+        analyticsNavigationController.pushViewController(makeHistoryViewController(), animated: true)
+    }
+
+    func analyticsDidTapRaceArchive() {
+        analyticsNavigationController.pushViewController(makeRaceArchiveViewController(), animated: true)
+    }
+
+    func analyticsDidTapProgress() {
+        analyticsNavigationController.pushViewController(makeProgressViewController(), animated: true)
+    }
+
+    func analyticsDidTapSeasonReport() {
+        homeDidTapSeasonReport()
+    }
+
+    func analyticsDidTapTeamSplit() {
+        let race = try? persistence.fetchUpcomingRaceTarget()
+        let division = (race?.division ?? lastKnownRaceDivision() ?? .mixedDouble).doublesCounterpart
+        let planner = TeamSplitPlannerViewController(
+            division: division,
+            goalSeconds: TimeInterval(race?.goalDurationSeconds ?? 0),
+            raceTargetId: race?.id
+        )
+        let nav = UINavigationController(rootViewController: planner)
+        nav.applyDarkTheme()
+        topmostPresentedViewController.present(nav, animated: true)
+    }
+
+    func analyticsDidTapTrainingPlan() {
+        guard subscription.gate.allows(.trainingPlan) else {
+            presentPaywall(trigger: .trainingPlan)
+            return
+        }
+        guard let race = try? persistence.fetchUpcomingRaceTarget() else {
+            let alert = DarkAlertController(
+                title: HyroxSimStrings.Localizable.Home.RaceTarget.Empty.title,
+                message: HyroxSimStrings.Localizable.Home.RaceTarget.Empty.subtitle
+            )
+            alert.addAction(.init(title: HyroxSimStrings.Localizable.Button.cancel, style: .cancel, handler: nil))
+            alert.addAction(.init(
+                title: HyroxSimStrings.Localizable.RaceTarget.Title.new,
+                style: .normal,
+                handler: { [weak self] in
+                    self?.presentRaceTargetEditor(for: nil)
+                }
+            ))
+            topmostPresentedViewController.present(alert, animated: true)
+            return
+        }
+        let division = race.division ?? lastKnownRaceDivision() ?? .menOpenSingle
+        guard let plan = TrainingPlanBuilder.build(
+            raceDate: race.date,
+            weaknesses: PremiumAccess.latestWeaknesses(division)
+        ) else {
+            presentRaceTargetEditor(for: race)
+            return
+        }
+        let vc = TrainingPlanViewController(plan: plan, division: division, eventName: race.eventName)
+        let nav = UINavigationController(rootViewController: vc)
+        nav.applyDarkTheme()
+        topmostPresentedViewController.present(nav, animated: true)
+    }
+
+    func analyticsDidTapRaceDay() {
+        homeDidTapRaceDay()
+    }
+
+    func analyticsDidSelectWorkout(_ workout: CompletedWorkout) {
+        showSummary(for: workout, fromHistory: true)
     }
 }
 

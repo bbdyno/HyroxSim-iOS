@@ -36,9 +36,11 @@ final class ActiveWorkoutViewController: UIViewController {
     // MARK: - 레이스 데이
 
     private let raceModeButton = UIButton(type: .system)
+    private let mapButton = UIButton(type: .system)
     private let raceDayButton = UIButton(type: .system)
     private let lapCard = UIView()
     private let lapCaptionLabel = UILabel()
+    private let lapHintLabel = UILabel()
     private let lapCountLabel = UILabel()
     private let lapMinusButton = UIButton(type: .system)
     private let lapPlusButton = UIButton(type: .system)
@@ -89,11 +91,10 @@ final class ActiveWorkoutViewController: UIViewController {
         setupRaceControls()
         setupLapCard()
 
-        let topRow = UIStackView(arrangedSubviews: [headerLabel, UIView(), gpsStatusView, raceDayButton, raceModeButton])
-        topRow.spacing = 6
+        let topRow = UIStackView(arrangedSubviews: [headerLabel, UIView(), gpsStatusView, mapButton, raceDayButton, raceModeButton])
         topRow.axis = .horizontal
         topRow.alignment = .center
-        topRow.spacing = 8
+        topRow.spacing = 6
 
         titleLabel.font = DesignTokens.Font.wide(20, weight: .heavy)
         titleLabel.textColor = DesignTokens.Color.textPrimary
@@ -114,11 +115,11 @@ final class ActiveWorkoutViewController: UIViewController {
         let statsRow = UIStackView(arrangedSubviews: [primaryStat, heartStat, totalStat])
         statsRow.axis = .horizontal
         statsRow.distribution = .fillEqually
-        statsRow.spacing = 12
+        statsRow.spacing = 10
 
         [
             stripView, topRow, titleLabel, timeCaption, segmentTimeLabel,
-            segmentGoalRow, makeHairline(), statsRow, makeHairline(), totalGoalRow
+            segmentGoalRow, makeHairline(), statsRow, totalGoalRow
         ].forEach(contentStack.addArrangedSubview)
         contentStack.axis = .vertical
         contentStack.alignment = .fill
@@ -128,6 +129,7 @@ final class ActiveWorkoutViewController: UIViewController {
         contentStack.setCustomSpacing(Self.timerTopSpacing, after: titleLabel)
         contentStack.setCustomSpacing(0, after: segmentTimeLabel)
         contentStack.setCustomSpacing(16, after: segmentGoalRow)
+        contentStack.setCustomSpacing(14, after: statsRow)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         contentStack.addArrangedSubview(lapCard)
         view.addSubview(contentStack)
@@ -180,11 +182,11 @@ final class ActiveWorkoutViewController: UIViewController {
     private func setupRaceControls() {
         var raceConfig = UIButton.Configuration.plain()
         raceConfig.attributedTitle = Self.raceButtonTitle(isOn: false)
-        raceConfig.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 10, bottom: 5, trailing: 10)
-        raceConfig.cornerStyle = .fixed
-        raceConfig.background.cornerRadius = 0
-        raceConfig.background.strokeWidth = 1
-        raceConfig.background.strokeColor = UIColor.white.withAlphaComponent(0.25)
+        raceConfig.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+        raceConfig.cornerStyle = .capsule
+        raceConfig.background.backgroundColor = UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
+        raceConfig.background.strokeWidth = 0.5
+        raceConfig.background.strokeColor = DesignTokens.Color.borderSubtle
         raceModeButton.configuration = raceConfig
         raceModeButton.addTarget(self, action: #selector(raceModeTapped), for: .touchUpInside)
         raceModeButton.accessibilityLabel = RaceDayLocalization.Workout.raceModeToggle
@@ -196,30 +198,52 @@ final class ActiveWorkoutViewController: UIViewController {
         gpsLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         gpsLabel.lineBreakMode = .byTruncatingTail
 
+        var mapConfig = UIButton.Configuration.plain()
+        mapConfig.image = UIImage(systemName: "map")
+        mapConfig.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        mapConfig.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        mapConfig.cornerStyle = .capsule
+        mapConfig.background.backgroundColor = UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
+        mapConfig.background.strokeWidth = 0.5
+        mapConfig.background.strokeColor = DesignTokens.Color.borderSubtle
+        mapButton.configuration = mapConfig
+        mapButton.tintColor = UIColor.white.withAlphaComponent(0.85)
+        mapButton.addTarget(self, action: #selector(mapTapped), for: .touchUpInside)
+        mapButton.accessibilityLabel = HyroxSimStrings.Localizable.Venue.Nav.title
+        mapButton.setContentHuggingPriority(.required, for: .horizontal)
+        mapButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+
         var dayConfig = UIButton.Configuration.plain()
         dayConfig.image = UIImage(systemName: "flag.checkered")
-        dayConfig.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 8, bottom: 5, trailing: 8)
+        dayConfig.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        dayConfig.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        dayConfig.cornerStyle = .capsule
+        dayConfig.background.backgroundColor = UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
+        dayConfig.background.strokeWidth = 0.5
+        dayConfig.background.strokeColor = DesignTokens.Color.borderSubtle
         raceDayButton.configuration = dayConfig
-        raceDayButton.tintColor = UIColor.white.withAlphaComponent(0.7)
+        raceDayButton.tintColor = UIColor.white.withAlphaComponent(0.85)
         raceDayButton.addTarget(self, action: #selector(raceDayTapped), for: .touchUpInside)
         raceDayButton.accessibilityLabel = RaceDayLocalization.Workout.openRaceDay
         raceDayButton.setContentHuggingPriority(.required, for: .horizontal)
+        raceDayButton.setContentCompressionResistancePriority(.required, for: .horizontal)
     }
 
     /// 런 랩 카운터. 대회장 트랙은 랩을 선수가 직접 세야 해서 수동 증감만 제공한다.
     /// 기록에는 남지 않는 화면 보조 정보다.
     private func setupLapCard() {
+        let venue = VenueCatalog.match(for: viewModel.makeRaceDayContext().raceTarget)
+
         lapCaptionLabel.text = "LAP"
         lapCaptionLabel.font = .systemFont(ofSize: 11, weight: .black)
-        lapCaptionLabel.textColor = UIColor.white.withAlphaComponent(0.55)
+        lapCaptionLabel.textColor = DesignTokens.Color.accent
 
-        let hintLabel = UILabel()
-        hintLabel.text = RaceDayLocalization.Workout.lapHint
-        hintLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        hintLabel.textColor = UIColor.white.withAlphaComponent(0.4)
-        hintLabel.numberOfLines = 1
-        hintLabel.adjustsFontSizeToFitWidth = true
-        hintLabel.minimumScaleFactor = 0.7
+        lapHintLabel.text = Self.venueLapGuidance(for: venue)
+        lapHintLabel.font = DesignTokens.Font.number(10.5, weight: .bold)
+        lapHintLabel.textColor = DesignTokens.Color.textSecondary
+        lapHintLabel.numberOfLines = 1
+        lapHintLabel.adjustsFontSizeToFitWidth = true
+        lapHintLabel.minimumScaleFactor = 0.65
 
         lapCountLabel.font = .monospacedDigitSystemFont(ofSize: 52, weight: .black)
         lapCountLabel.textColor = .white
@@ -234,22 +258,24 @@ final class ActiveWorkoutViewController: UIViewController {
             var config = UIButton.Configuration.plain()
             config.image = UIImage(
                 systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .bold)
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold)
             )
-            config.cornerStyle = .fixed
-            config.background.cornerRadius = 0
-            config.background.backgroundColor = UIColor.white.withAlphaComponent(0.1)
+            config.cornerStyle = .capsule
+            config.background.backgroundColor = UIColor(red: 0.133, green: 0.153, blue: 0.212, alpha: 1) // #222736
+            config.background.strokeWidth = 0
             button.configuration = config
+            button.layer.cornerRadius = 22
+            button.clipsToBounds = true
             button.tintColor = .white
             button.translatesAutoresizingMaskIntoConstraints = false
-            button.widthAnchor.constraint(equalToConstant: 48).isActive = true
-            button.heightAnchor.constraint(equalToConstant: 48).isActive = true
+            button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            button.heightAnchor.constraint(equalToConstant: 44).isActive = true
             button.addTarget(self, action: action, for: .touchUpInside)
         }
         lapMinusButton.accessibilityLabel = RaceDayLocalization.Workout.removeLap
         lapPlusButton.accessibilityLabel = RaceDayLocalization.Workout.addLap
 
-        let captionStack = UIStackView(arrangedSubviews: [lapCaptionLabel, hintLabel])
+        let captionStack = UIStackView(arrangedSubviews: [lapCaptionLabel, lapHintLabel])
         captionStack.axis = .vertical
         captionStack.alignment = .leading
         captionStack.spacing = 2
@@ -260,18 +286,25 @@ final class ActiveWorkoutViewController: UIViewController {
         row.spacing = 10
         row.translatesAutoresizingMaskIntoConstraints = false
 
-        lapCard.backgroundColor = UIColor.white.withAlphaComponent(0.08)
-        lapCard.layer.borderWidth = 1
-        lapCard.layer.borderColor = DesignTokens.Color.accentDim.cgColor
+        lapCard.backgroundColor = UIColor(red: 0.082, green: 0.098, blue: 0.141, alpha: 1) // #151924
+        lapCard.layer.cornerRadius = 18
+        lapCard.layer.cornerCurve = .continuous
+        lapCard.clipsToBounds = true
+        lapCard.layer.borderWidth = 0.5
+        lapCard.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
         lapCard.isHidden = true
         lapCard.addSubview(row)
 
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: lapCard.topAnchor, constant: 8),
+            row.topAnchor.constraint(equalTo: lapCard.topAnchor, constant: 10),
             row.leadingAnchor.constraint(equalTo: lapCard.leadingAnchor, constant: 14),
             row.trailingAnchor.constraint(equalTo: lapCard.trailingAnchor, constant: -10),
-            row.bottomAnchor.constraint(equalTo: lapCard.bottomAnchor, constant: -8)
+            row.bottomAnchor.constraint(equalTo: lapCard.bottomAnchor, constant: -10)
         ])
+    }
+
+    private static func venueLapGuidance(for venue: HyroxVenue) -> String {
+        "\(venue.code) \(venue.hallWidthMeters)×\(venue.hallDepthMeters)M · \(venue.inArchSighting(forRunIndex: 2))× IN (\(venue.trackLengthMeters)M/LAP)"
     }
 
     /// 켜짐/꺼짐에 따라 색만 바뀌는 "RACE" 라벨.
@@ -286,6 +319,11 @@ final class ActiveWorkoutViewController: UIViewController {
         viewModel.toggleRaceMode()
         UISelectionFeedbackGenerator().selectionChanged()
         applyState()
+    }
+
+    @objc private func mapTapped() {
+        let ctx = viewModel.makeRaceDayContext()
+        VenueSimulationEntry.presentModal(from: self, template: ctx.template, raceTarget: ctx.raceTarget)
     }
 
     @objc private func raceDayTapped() {
@@ -315,9 +353,10 @@ final class ActiveWorkoutViewController: UIViewController {
         for button in [pauseButton, endButton] {
             button.translatesAutoresizingMaskIntoConstraints = false
             button.tintColor = .white
-            button.backgroundColor = .clear
-            button.layer.borderWidth = 1.5
-            button.layer.borderColor = UIColor.white.cgColor
+            button.backgroundColor = UIColor(red: 0.110, green: 0.125, blue: 0.176, alpha: 1) // #1C202D
+            button.layer.cornerRadius = buttonSize / 2
+            button.clipsToBounds = true
+            button.layer.borderWidth = 0
             button.widthAnchor.constraint(equalToConstant: buttonSize).isActive = true
             button.heightAnchor.constraint(equalToConstant: buttonSize).isActive = true
         }
@@ -326,8 +365,8 @@ final class ActiveWorkoutViewController: UIViewController {
         pauseButton.addTarget(self, action: #selector(pauseTapped), for: .touchUpInside)
 
         endButton.setImage(UIImage(systemName: "xmark"), for: .normal)
-        endButton.tintColor = DesignTokens.Color.destructive
-        endButton.layer.borderColor = DesignTokens.Color.destructive.cgColor
+        endButton.tintColor = .systemRed
+        endButton.backgroundColor = UIColor.systemRed.withAlphaComponent(0.16)
         endButton.addTarget(self, action: #selector(endTapped), for: .touchUpInside)
 
         let controlRow = UIStackView(arrangedSubviews: [pauseButton, advanceControl, endButton])
@@ -465,11 +504,14 @@ final class ActiveWorkoutViewController: UIViewController {
         totalGoalRow.setProminent(isRaceMode)
         segmentGoalRow.alpha = isRaceMode ? 0.7 : 1
 
+        mapButton.tintColor = isRaceMode ? DesignTokens.Color.accent : UIColor.white.withAlphaComponent(0.85)
         raceModeButton.tintColor = isRaceMode ? .black : UIColor.white.withAlphaComponent(0.6)
-        raceModeButton.configuration?.background.backgroundColor = isRaceMode ? DesignTokens.Color.accent : .clear
+        raceModeButton.configuration?.background.backgroundColor = isRaceMode
+            ? DesignTokens.Color.accent
+            : UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
         raceModeButton.configuration?.background.strokeColor = isRaceMode
             ? DesignTokens.Color.accent
-            : UIColor.white.withAlphaComponent(0.25)
+            : DesignTokens.Color.borderSubtle
         raceModeButton.configuration?.attributedTitle = Self.raceButtonTitle(isOn: isRaceMode)
         raceModeButton.accessibilityValue = isRaceMode ? "1" : "0"
         raceModeButton.accessibilityTraits = isRaceMode ? [.button, .selected] : [.button]
@@ -534,6 +576,8 @@ final class ActiveWorkoutViewController: UIViewController {
         barsStack.spacing = 2
         for (index, bar) in gpsBars.enumerated() {
             bar.backgroundColor = UIColor.white.withAlphaComponent(0.2)
+            bar.layer.cornerRadius = 2
+            bar.clipsToBounds = true
             bar.translatesAutoresizingMaskIntoConstraints = false
             bar.widthAnchor.constraint(equalToConstant: 4).isActive = true
             bar.heightAnchor.constraint(equalToConstant: CGFloat(6 + index * 4)).isActive = true
@@ -595,11 +639,19 @@ private final class StatColumn: UIStackView {
         super.init(frame: .zero)
         axis = .vertical
         spacing = 4
+        backgroundColor = UIColor(red: 0.075, green: 0.086, blue: 0.125, alpha: 1) // #131620
+        layer.cornerRadius = 16
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 0.5
+        layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        clipsToBounds = true
+        isLayoutMarginsRelativeArrangement = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10)
 
         captionLabel.font = .systemFont(ofSize: 10, weight: .bold)
         captionLabel.textColor = DesignTokens.Color.textSecondary
 
-        valueLabel.font = DesignTokens.Font.number(24, weight: .bold)
+        valueLabel.font = DesignTokens.Font.number(22, weight: .bold)
         valueLabel.textColor = DesignTokens.Color.textPrimary
         valueLabel.adjustsFontSizeToFitWidth = true
         valueLabel.minimumScaleFactor = 0.5

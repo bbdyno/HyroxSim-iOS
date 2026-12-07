@@ -14,136 +14,263 @@ struct SummaryView: View {
     var saveFailed: Bool = false
     var onDone: (() -> Void)? = nil
 
-    private let accent = Color(red: 1.0, green: 0.84, blue: 0.0)
     private var totalGoal: TimeInterval? {
         let values = workout.segments.compactMap(\.goalDurationSeconds)
         guard !values.isEmpty else { return nil }
         return values.reduce(0, +)
     }
 
+    private var runTotalDuration: TimeInterval {
+        workout.runSegments.reduce(0) { $0 + $1.activeDuration }
+    }
+
+    private var roxTotalDuration: TimeInterval {
+        workout.roxZoneSegments.reduce(0) { $0 + $1.activeDuration }
+    }
+
+    private var stationTotalDuration: TimeInterval {
+        workout.stationSegments.reduce(0) { $0 + $1.activeDuration }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(DurationFormatter.hms(workout.totalDuration))
-                    .font(.system(size: 34, weight: .black, design: .rounded).monospacedDigit())
-                    .foregroundStyle(accent)
-
-                if let totalGoal {
-                    Text(DurationFormatter.signedMs(workout.totalDuration - totalGoal))
-                        .font(.system(size: 15, weight: .black, design: .rounded).monospacedDigit())
-                        .foregroundStyle(deltaColor(for: workout.totalDuration - totalGoal))
-                }
-
-                Text(workout.templateName)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
+                wristPosterCard
 
                 if saveFailed {
                     saveFailedRow
                 }
 
-                heartSummaryRow
+                splitBreakdownPods
+
+                heartSummaryCard
 
                 ForEach(Array(workout.segments.enumerated()), id: \.element.id) { index, record in
-                    segmentRow(for: record, at: index)
+                    segmentCard(for: record, at: index)
                 }
 
                 if let onDone {
-                    Button("Done") { onDone() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(accent)
-                        .foregroundStyle(.black)
-                        .padding(.top, 8)
+                    Button {
+                        onDone()
+                    } label: {
+                        Text("Done")
+                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Capsule().fill(WatchTheme.voltGold))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
-        .background(Color.black)
+        .background(WatchTheme.backgroundObsidian.ignoresSafeArea())
         .navigationTitle(onDone != nil ? HyroxSimWatchStrings.Localizable.Nav.complete : HyroxSimWatchStrings.Localizable.Nav.detail)
         .navigationBarBackButtonHidden(onDone != nil)
     }
 
+    // MARK: - Wrist Poster Card
+
+    private var wristPosterCard: some View {
+        let badge = WatchTheme.divisionBadge(for: workout.division)
+
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                WatchFrostedPill(
+                    text: "FINISH",
+                    tint: WatchTheme.voltGold,
+                    fontSize: 9,
+                    horizontalPadding: 8,
+                    verticalPadding: 3,
+                    glow: true
+                )
+
+                if let badge {
+                    WatchFrostedPill(
+                        text: badge.label,
+                        tint: badge.tint,
+                        fontSize: 8,
+                        horizontalPadding: 6,
+                        verticalPadding: 2
+                    )
+                }
+            }
+
+            Text(DurationFormatter.hms(workout.totalDuration))
+                .font(.system(size: 32, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
+
+            if let totalGoal {
+                let delta = workout.totalDuration - totalGoal
+                let deltaColor = WatchTheme.deltaColor(for: delta)
+                WatchFrostedPill(
+                    text: DurationFormatter.signedMs(delta),
+                    tint: deltaColor,
+                    fontSize: 12,
+                    horizontalPadding: 10,
+                    verticalPadding: 3,
+                    glow: true
+                )
+            }
+
+            Text(workout.templateName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(WatchTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .watchCard(cornerRadius: 16, glowColor: WatchTheme.voltGold)
+    }
+
+    // MARK: - Split Breakdown Pods
+
+    private var splitBreakdownPods: some View {
+        HStack(spacing: 6) {
+            splitPod(
+                label: "RUN",
+                duration: runTotalDuration,
+                color: WatchTheme.runCyan
+            )
+            splitPod(
+                label: "ROX",
+                duration: roxTotalDuration,
+                color: WatchTheme.roxCoral
+            )
+            splitPod(
+                label: "STN",
+                duration: stationTotalDuration,
+                color: WatchTheme.stationGold
+            )
+        }
+    }
+
+    private func splitPod(label: String, duration: TimeInterval, color: Color) -> some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 3) {
+                Circle()
+                    .fill(color)
+                    .frame(width: 5, height: 5)
+                Text(label)
+                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .foregroundStyle(color)
+            }
+
+            Text(WatchTheme.compactDuration(duration))
+                .font(.system(size: 12, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .watchCard(cornerRadius: 14)
+    }
+
+    // MARK: - Save Warning & Heart Rate
+
     private var saveFailedRow: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 11, weight: .bold))
             Text(HyroxSimWatchStrings.Localizable.Summary.saveFailed)
                 .font(.system(size: 11, weight: .bold))
                 .multilineTextAlignment(.leading)
         }
-        .foregroundStyle(.red)
-        .padding(.vertical, 2)
+        .foregroundStyle(WatchTheme.destructiveSoft)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .watchCard(cornerRadius: 14, glowColor: WatchTheme.destructiveSoft)
     }
 
-    private var heartSummaryRow: some View {
-        HStack(spacing: 12) {
+    private var heartSummaryCard: some View {
+        HStack(spacing: 10) {
             heartMetric(label: "AVG", value: workout.averageHeartRate.map(String.init) ?? "—")
-            Divider()
-                .frame(height: 16)
-                .overlay(Color.white.opacity(0.14))
+            Rectangle()
+                .fill(Color.white.opacity(0.10))
+                .frame(width: 0.5, height: 18)
             heartMetric(label: "MAX", value: workout.maxHeartRate.map(String.init) ?? "—")
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .watchCard(cornerRadius: 14)
     }
 
     private func heartMetric(label: String, value: String) -> some View {
         HStack(spacing: 4) {
             Text(label)
-                .font(.system(size: 11, weight: .black))
-                .foregroundStyle(.gray)
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .foregroundStyle(WatchTheme.textSecondary)
             Image(systemName: "heart.fill")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(accent)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(WatchTheme.coralAmber)
             Text(value)
-                .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white)
         }
+        .frame(maxWidth: .infinity)
     }
 
-    private func segmentRow(for record: SegmentRecord, at index: Int) -> some View {
+    // MARK: - Segment Cards
+
+    private func segmentCard(for record: SegmentRecord, at index: Int) -> some View {
+        let phaseColor = WatchTheme.phaseColor(for: record.type)
         let isStation = record.type == .station
         let isRox = record.type == .roxZone
 
-        return VStack(spacing: 6) {
+        return VStack(spacing: 5) {
             HStack(spacing: 6) {
                 if isStation {
                     let stationIndex = workout.segments[0...index].filter { $0.type == .station }.count
-                    Text(String(format: "%02d", stationIndex))
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .background(accent, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    WatchFrostedPill(
+                        text: String(format: "%02d", stationIndex),
+                        tint: WatchTheme.stationGold,
+                        fontSize: 9,
+                        horizontalPadding: 5,
+                        verticalPadding: 2
+                    )
+                } else {
+                    Circle()
+                        .fill(phaseColor)
+                        .frame(width: 6, height: 6)
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(segmentLabel(for: record))
-                        .font(.system(size: 14, weight: isStation ? .bold : .semibold))
-                        .foregroundStyle(isRox ? .gray.opacity(0.72) : .white)
-                }
+                Text(segmentLabel(for: record))
+                    .font(.system(size: 13, weight: isStation ? .bold : .semibold))
+                    .foregroundStyle(isRox ? WatchTheme.textSecondary : .white)
+                    .lineLimit(1)
 
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
 
-                Text(DurationFormatter.hms(record.activeDuration))
-                    .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(isRox ? .gray.opacity(0.72) : .white)
+                Text(WatchTheme.compactDuration(record.activeDuration))
+                    .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(isRox ? WatchTheme.textSecondary : .white)
             }
 
             if let goal = record.goalDurationSeconds {
+                let delta = record.activeDuration - goal
                 HStack {
-                    Text(DurationFormatter.signedMs(record.activeDuration - goal))
-                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(deltaColor(for: record.activeDuration - goal))
+                    Text(DurationFormatter.signedMs(delta))
+                        .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(WatchTheme.deltaColor(for: delta))
                     Spacer()
                 }
             }
-
-            Divider()
-                .overlay(Color.white.opacity(0.08))
         }
-        .padding(.top, 6)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .watchCard(cornerRadius: 14)
     }
 
     private func segmentLabel(for record: SegmentRecord) -> String {
@@ -152,12 +279,5 @@ struct SummaryView: View {
         case .roxZone: return "Rox Zone"
         case .station: return workout.resolvedStationDisplayName(for: record) ?? "Station"
         }
-    }
-
-    private func deltaColor(for delta: TimeInterval) -> Color {
-        // 앞서면 골드, 뒤지면 오렌지 (운동 화면·폰과 같은 규칙).
-        if delta < 0 { return WatchPalette.accent }
-        if delta > 0 { return WatchPalette.overGoal }
-        return .white
     }
 }

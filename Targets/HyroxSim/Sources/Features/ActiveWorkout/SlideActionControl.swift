@@ -35,9 +35,9 @@ final class SlideActionControl: UIControl {
     private var startOffset: CGFloat = 0
     private var currentOffset: CGFloat = 0
 
-    private let thumbPadding: CGFloat = 6
-    private var thumbDiameter: CGFloat { max(52, bounds.height - thumbPadding * 2) }
-    private var horizontalInset: CGFloat { max(6, (bounds.height - thumbDiameter) / 2 + 2) }
+    private let thumbPadding: CGFloat = 4
+    private var thumbDiameter: CGFloat { max(36, bounds.height - thumbPadding * 2) }
+    private var horizontalInset: CGFloat { max(4, (bounds.height - thumbDiameter) / 2) }
     private var maxTravel: CGFloat { max(0, bounds.width - horizontalInset * 2 - thumbDiameter) }
 
     override init(frame: CGRect) {
@@ -50,6 +50,11 @@ final class SlideActionControl: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let capsuleRadius = bounds.height / 2
+        layer.cornerRadius = capsuleRadius
+        trackView.layer.cornerRadius = capsuleRadius
+        fillView.layer.cornerRadius = capsuleRadius
+        thumbView.layer.cornerRadius = thumbDiameter / 2
         thumbWidthConstraint.constant = thumbDiameter
         applyOffset(currentOffset, animated: false)
     }
@@ -65,14 +70,16 @@ final class SlideActionControl: UIControl {
         accessibilityTraits.insert(.button)
         accessibilityLabel = title
 
-        trackView.backgroundColor = UIColor.white.withAlphaComponent(0.08)
-        trackView.layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
-        trackView.layer.borderWidth = 1
-        trackView.clipsToBounds = false
+        trackView.backgroundColor = UIColor(red: 0.086, green: 0.102, blue: 0.149, alpha: 1) // #161A26
+        trackView.layer.cornerCurve = .continuous
+        trackView.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        trackView.layer.borderWidth = 0.5
+        trackView.clipsToBounds = true
         trackView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(trackView)
 
         fillView.backgroundColor = accentColor.withAlphaComponent(0.32)
+        fillView.layer.cornerCurve = .continuous
         fillView.clipsToBounds = true
         fillView.translatesAutoresizingMaskIntoConstraints = false
         trackView.addSubview(fillView)
@@ -85,6 +92,8 @@ final class SlideActionControl: UIControl {
         trackView.addSubview(titleLabel)
 
         thumbView.backgroundColor = accentColor
+        thumbView.layer.cornerCurve = .continuous
+        thumbView.clipsToBounds = true
         thumbView.translatesAutoresizingMaskIntoConstraints = false
         trackView.addSubview(thumbView)
 

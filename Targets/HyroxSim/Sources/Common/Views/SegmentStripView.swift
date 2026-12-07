@@ -20,8 +20,8 @@ final class SegmentStripView: UIView {
             case .ahead: return DesignTokens.Color.accent
             case .behind: return DesignTokens.Color.overGoal
             case .current: return .white
-            case .upcoming: return UIColor(white: 0.2, alpha: 1)
-            case .neutral: return UIColor(white: 0.45, alpha: 1)
+            case .upcoming: return DesignTokens.Color.surfaceElevated
+            case .neutral: return DesignTokens.Color.textTertiary.withAlphaComponent(0.55)
             }
         }
     }
@@ -30,8 +30,12 @@ final class SegmentStripView: UIView {
         didSet { if cells != oldValue { setNeedsDisplay() } }
     }
 
+    var highlightedIndex: Int? = nil {
+        didSet { if highlightedIndex != oldValue { setNeedsDisplay() } }
+    }
+
     private let cellHeight: CGFloat
-    private let gap: CGFloat = 2
+    private let gap: CGFloat = 3
 
     init(cellHeight: CGFloat = 10) {
         self.cellHeight = cellHeight
@@ -54,9 +58,37 @@ final class SegmentStripView: UIView {
         guard !cells.isEmpty, bounds.width > 0, let ctx = UIGraphicsGetCurrentContext() else { return }
         let count = CGFloat(cells.count)
         let width = max((bounds.width - gap * (count - 1)) / count, 1)
+        let isRhythmWaveform = cells.count == 16
+
         for (index, cell) in cells.enumerated() {
-            ctx.setFillColor(cell.color.cgColor)
-            ctx.fill(CGRect(x: CGFloat(index) * (width + gap), y: 0, width: width, height: bounds.height))
+            let cellHeightFraction: CGFloat = (isRhythmWaveform && index.isMultiple(of: 2)) ? 0.68 : 1.0
+            let barHeight = max(2, bounds.height * cellHeightFraction)
+            let yOffset = (bounds.height - barHeight) * 0.5
+            let cellRect = CGRect(x: CGFloat(index) * (width + gap), y: yOffset, width: width, height: barHeight)
+            let cornerRadius = min(cellRect.width, cellRect.height) * 0.5
+            let path = UIBezierPath(roundedRect: cellRect, cornerRadius: cornerRadius)
+
+            ctx.saveGState()
+            if cell == .current {
+                ctx.setShadow(
+                    offset: .zero,
+                    blur: 4,
+                    color: DesignTokens.Color.accent.withAlphaComponent(0.75).cgColor
+                )
+            }
+            cell.color.setFill()
+            path.fill()
+            ctx.restoreGState()
+
+            if highlightedIndex == index {
+                DesignTokens.Color.accent.setStroke()
+                let strokePath = UIBezierPath(
+                    roundedRect: cellRect.insetBy(dx: 0.5, dy: 0.5),
+                    cornerRadius: max(0, cornerRadius - 0.5)
+                )
+                strokePath.lineWidth = 1
+                strokePath.stroke()
+            }
         }
     }
 }

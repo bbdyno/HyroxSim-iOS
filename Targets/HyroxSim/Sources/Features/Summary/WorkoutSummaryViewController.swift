@@ -14,6 +14,12 @@ protocol WorkoutSummaryViewControllerDelegate: AnyObject {
     func summaryDidTapDone()
     /// 이 기록을 실제 대회 기록과 비교해 보기.
     func summaryDidTapLevel(for workout: CompletedWorkout)
+    /// 이 기록을 아레나 맵 위에서 재생해 보기.
+    func summaryDidTapVenueReplay(for workout: CompletedWorkout)
+}
+
+extension WorkoutSummaryViewControllerDelegate {
+    func summaryDidTapVenueReplay(for workout: CompletedWorkout) {}
 }
 
 final class WorkoutSummaryViewController: UIViewController {
@@ -52,16 +58,25 @@ final class WorkoutSummaryViewController: UIViewController {
         title = HyroxSimStrings.Localizable.Nav.summary
         view.backgroundColor = DesignTokens.Color.background
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .done,
+        let symbolConfig = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        let doneItem = UIBarButtonItem(
+            image: UIImage(systemName: "xmark", withConfiguration: symbolConfig),
+            style: .plain,
             target: self,
             action: #selector(doneTapped)
         )
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .action,
+        doneItem.tintColor = DesignTokens.Color.textPrimary
+        navigationItem.leftBarButtonItem = doneItem
+
+        let actionItem = UIBarButtonItem(
+            image: UIImage(systemName: "square.and.arrow.up", withConfiguration: symbolConfig),
+            style: .plain,
             target: self,
             action: #selector(shareTapped)
         )
+        actionItem.tintColor = DesignTokens.Color.accent
+        navigationItem.rightBarButtonItem = actionItem
+
         applyDarkNavigationStyle()
         setupScrollView()
         rebuildContent()
@@ -111,8 +126,12 @@ final class WorkoutSummaryViewController: UIViewController {
         appearance.backgroundColor = DesignTokens.Color.background
         appearance.shadowColor = .clear
         appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        appearance.buttonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
+        appearance.doneButtonAppearance.normal.titleTextAttributes = [.foregroundColor: DesignTokens.Color.accent]
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
+        navigationItem.compactAppearance = appearance
+        navigationController?.navigationBar.tintColor = DesignTokens.Color.accent
     }
 
     private func setupScrollView() {
@@ -152,69 +171,196 @@ final class WorkoutSummaryViewController: UIViewController {
     }
 
     private func buildContent() {
-        addSpacer(2)
-        addHeader()
-        addStrip()
+        addHeroHeaderCard()
         addSpacer(14)
         addGapCard()
-        addLevelRow()
-        addSeparator()
-        addSpacer(10)
-        addTableHeader(["Split", "Time", "Delta"])
-        addSpacer(4)
+        addActionBentoRow()
+
+        let splitsCard = TacticalCardView()
+        splitsCard.backgroundColor = Self.cardSurfaceColor
+        splitsCard.layer.cornerRadius = 22
+        splitsCard.layer.borderWidth = 0.5
+        splitsCard.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        let splitsStack = UIStackView()
+        splitsStack.axis = .vertical
+        splitsStack.spacing = 4
+        splitsStack.translatesAutoresizingMaskIntoConstraints = false
+        splitsCard.addSubview(splitsStack)
+        NSLayoutConstraint.activate([
+            splitsStack.topAnchor.constraint(equalTo: splitsCard.topAnchor, constant: 14),
+            splitsStack.leadingAnchor.constraint(equalTo: splitsCard.leadingAnchor, constant: 14),
+            splitsStack.trailingAnchor.constraint(equalTo: splitsCard.trailingAnchor, constant: -14),
+            splitsStack.bottomAnchor.constraint(equalTo: splitsCard.bottomAnchor, constant: -14)
+        ])
+
+        splitsStack.addArrangedSubview(makeTableHeader(["Split", "Time", "Delta"]))
+        splitsStack.addArrangedSubview(makeSeparatorView())
+        splitsStack.setCustomSpacing(8, after: splitsStack.arrangedSubviews.last!)
 
         for section in viewModel.sections {
             if let runGroup = section.runGroup {
                 let isExpandable = runGroup.detailItems.count > 1
                 let isExpanded = expandedRunGroups.contains(runGroup.id)
-                addRunGroupSection(runGroup, expandable: isExpandable, expanded: isExpanded)
+                splitsStack.addArrangedSubview(makeRunGroupSection(runGroup, expandable: isExpandable, expanded: isExpanded))
             }
 
             if let station = section.station {
-                addStationRow(station)
+                splitsStack.addArrangedSubview(makeStationRow(station))
             }
         }
+        contentStack.addArrangedSubview(splitsCard)
+        addSpacer(14)
 
-        addSpacer(12)
-        addSeparator()
-        addSpacer(6)
-        addSummaryRow("Roxzone Time", viewModel.totalRoxZoneTimeText, highlighted: true)
-        addSummaryRow("Run Total", viewModel.totalRunTimeText, highlighted: true)
-        addSpacer(2)
-        addSummaryRow("Avg Pace", viewModel.averagePaceText)
-        addHeartRateRow()
-        addHeartRateZonesSection()
+        let totalsCard = TacticalCardView()
+        totalsCard.backgroundColor = Self.cardSurfaceColor
+        totalsCard.layer.cornerRadius = 22
+        totalsCard.layer.borderWidth = 0.5
+        totalsCard.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        let totalsStack = UIStackView()
+        totalsStack.axis = .vertical
+        totalsStack.spacing = 6
+        totalsStack.translatesAutoresizingMaskIntoConstraints = false
+        totalsCard.addSubview(totalsStack)
+        NSLayoutConstraint.activate([
+            totalsStack.topAnchor.constraint(equalTo: totalsCard.topAnchor, constant: 14),
+            totalsStack.leadingAnchor.constraint(equalTo: totalsCard.leadingAnchor, constant: 14),
+            totalsStack.trailingAnchor.constraint(equalTo: totalsCard.trailingAnchor, constant: -14),
+            totalsStack.bottomAnchor.constraint(equalTo: totalsCard.bottomAnchor, constant: -14)
+        ])
+
+        totalsStack.addArrangedSubview(makeSummaryRow("Roxzone Time", viewModel.totalRoxZoneTimeText, highlighted: true))
+        totalsStack.addArrangedSubview(makeSummaryRow("Run Total", viewModel.totalRunTimeText, highlighted: true))
+        totalsStack.addArrangedSubview(makeSummaryRow("Avg Pace", viewModel.averagePaceText))
+        totalsStack.setCustomSpacing(10, after: totalsStack.arrangedSubviews.last!)
+        totalsStack.addArrangedSubview(makeHeartRateRow())
+        if let zonesSection = makeHeartRateZonesSection() {
+            totalsStack.setCustomSpacing(12, after: totalsStack.arrangedSubviews.last!)
+            totalsStack.addArrangedSubview(zonesSection)
+        }
+        contentStack.addArrangedSubview(totalsCard)
         addSpacer(12)
     }
 
-    // MARK: - 내 수준
+    private static let cardSurfaceColor = UIColor(red: 0.075, green: 0.086, blue: 0.125, alpha: 1) // #131620
+    private static let bentoTileSurfaceColor = UIColor(red: 0.078, green: 0.094, blue: 0.141, alpha: 1) // #141824
 
-    /// 공식 코스 기록일 때만 보인다 — 다른 구성은 대회 기록과 비교할 수 없다.
-    private func addLevelRow() {
-        guard viewModel.workout.isStandardHyroxCourse, viewModel.workout.division != nil else { return }
-        var config = UIButton.Configuration.plain()
-        var title = AttributedString(HyroxSimStrings.Localizable.Summary.Action.level.uppercased())
-        title.font = DesignTokens.Font.wide(13, weight: .heavy)
-        title.kern = 1.2
-        config.attributedTitle = title
-        config.image = UIImage(systemName: "arrow.right")
-        config.imagePlacement = .trailing
-        config.imagePadding = 8
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
-        config.baseForegroundColor = DesignTokens.Color.accent
-        config.contentInsets = .init(top: 14, leading: 14, bottom: 14, trailing: 14)
-        config.background.cornerRadius = 0
-        config.background.strokeColor = DesignTokens.Color.accent
-        config.background.strokeWidth = 1
-        let button = UIButton(configuration: config)
-        button.contentHorizontalAlignment = .fill
-        button.accessibilityIdentifier = "summary.level"
-        button.addAction(UIAction { [weak self] _ in
+    // MARK: - 액션 벤토
+
+    /// 공식 코스 기록일 때만 "내 수준 보기"를 함께 표시하고, 아니면 경기장 맵 리플레이만 전체 폭으로 표시한다.
+    private func addActionBentoRow() {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.distribution = .fillEqually
+        row.spacing = 10
+
+        let showsLevelEntry = viewModel.workout.isStandardHyroxCourse && viewModel.workout.division != nil
+        if showsLevelEntry {
+            let levelTile = makeActionBentoTile(
+                identifier: "summary.level",
+                symbolName: "chart.bar.fill",
+                symbolTint: DesignTokens.Color.accent,
+                title: HyroxSimStrings.Localizable.Summary.Action.level
+            ) { [weak self] in
+                guard let self else { return }
+                self.delegate?.summaryDidTapLevel(for: self.viewModel.workout)
+            }
+            row.addArrangedSubview(levelTile)
+        }
+
+        let venueTile = makeActionBentoTile(
+            identifier: "summary.venueReplay",
+            symbolName: "map.fill",
+            symbolTint: DesignTokens.Color.runAccent,
+            title: HyroxSimStrings.Localizable.Summary.Action.venueReplay
+        ) { [weak self] in
             guard let self else { return }
-            self.delegate?.summaryDidTapLevel(for: self.viewModel.workout)
-        }, for: .touchUpInside)
-        contentStack.addArrangedSubview(button)
+            self.delegate?.summaryDidTapVenueReplay(for: self.viewModel.workout)
+        }
+        row.addArrangedSubview(venueTile)
+
+        contentStack.addArrangedSubview(row)
         addSpacer(14)
+    }
+
+    private func makeActionBentoTile(
+        identifier: String,
+        symbolName: String,
+        symbolTint: UIColor,
+        title: String,
+        handler: @escaping () -> Void
+    ) -> UIButton {
+        let button = UIButton(type: .custom)
+        button.backgroundColor = Self.bentoTileSurfaceColor
+        button.layer.cornerRadius = 18
+        button.layer.cornerCurve = .continuous
+        button.layer.borderWidth = 0.5
+        button.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        button.clipsToBounds = true
+        button.accessibilityIdentifier = identifier
+        button.accessibilityLabel = title
+
+        let iconPod = UIView()
+        iconPod.backgroundColor = symbolTint.withAlphaComponent(0.14)
+        iconPod.layer.cornerRadius = 10
+        iconPod.layer.cornerCurve = .continuous
+        iconPod.clipsToBounds = true
+        iconPod.isUserInteractionEnabled = false
+        iconPod.translatesAutoresizingMaskIntoConstraints = false
+
+        let icon = UIImageView(image: UIImage(
+            systemName: symbolName,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)
+        ))
+        icon.tintColor = symbolTint
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        iconPod.addSubview(icon)
+
+        let chevron = UIImageView(image: UIImage(
+            systemName: "chevron.right",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
+        ))
+        chevron.tintColor = DesignTokens.Color.textTertiary
+        chevron.contentMode = .scaleAspectFit
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+
+        let topRow = UIStackView(arrangedSubviews: [iconPod, UIView(), chevron])
+        topRow.axis = .horizontal
+        topRow.alignment = .center
+        topRow.spacing = 8
+
+        let titleLabel = UILabel()
+        titleLabel.text = title
+        titleLabel.font = .systemFont(ofSize: 14, weight: .bold)
+        titleLabel.textColor = DesignTokens.Color.textPrimary
+        titleLabel.numberOfLines = 2
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.8
+
+        let stack = UIStackView(arrangedSubviews: [topRow, titleLabel])
+        stack.axis = .vertical
+        stack.alignment = .fill
+        stack.spacing = 12
+        stack.isUserInteractionEnabled = false
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            iconPod.widthAnchor.constraint(equalToConstant: 36),
+            iconPod.heightAnchor.constraint(equalToConstant: 36),
+            icon.centerXAnchor.constraint(equalTo: iconPod.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconPod.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
+
+            stack.topAnchor.constraint(equalTo: button.topAnchor, constant: 14),
+            stack.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -14),
+            stack.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -14)
+        ])
+
+        button.addAction(UIAction { _ in handler() }, for: .touchUpInside)
+        return button
     }
 
     // MARK: - 격차 분석 카드
@@ -264,19 +410,23 @@ final class WorkoutSummaryViewController: UIViewController {
         }
 
         let container = UIView()
-        container.backgroundColor = DesignTokens.Color.cardBackground
-        container.layer.cornerRadius = DesignTokens.Radius.card
+        container.backgroundColor = Self.cardSurfaceColor
+        container.layer.cornerRadius = 22
+        container.layer.cornerCurve = .continuous
+        container.layer.borderWidth = 0.5
+        container.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        container.clipsToBounds = true
         stack.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
-            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -14),
-            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 16),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -16)
         ])
 
         contentStack.addArrangedSubview(container)
-        addSpacer(10)
+        addSpacer(12)
     }
 
     private func makeGapRow(_ row: WorkoutSummaryViewModel.GapRow) -> UIView {
@@ -317,13 +467,16 @@ final class WorkoutSummaryViewController: UIViewController {
     private func makeGapBar(ratio: Double, accent: WorkoutSummaryViewModel.AccentKind) -> UIView {
         let track = UIView()
         track.backgroundColor = DesignTokens.Color.surfaceElevated
-        track.layer.cornerRadius = 0
+        track.layer.cornerRadius = 3
+        track.layer.cornerCurve = .continuous
+        track.clipsToBounds = true
         track.translatesAutoresizingMaskIntoConstraints = false
         track.heightAnchor.constraint(equalToConstant: 6).isActive = true
 
         let fill = UIView()
         fill.backgroundColor = accentColor(for: accent)
-        fill.layer.cornerRadius = 0
+        fill.layer.cornerRadius = 3
+        fill.layer.cornerCurve = .continuous
         fill.translatesAutoresizingMaskIntoConstraints = false
         track.addSubview(fill)
 
@@ -352,21 +505,25 @@ final class WorkoutSummaryViewController: UIViewController {
     // MARK: - 심박 존
 
     /// 최대 심박을 알 때만 존 분포를 그린다. 뷰모델이 빈 배열을 주면 섹션 자체를 만들지 않는다.
-    private func addHeartRateZonesSection() {
+    private func makeHeartRateZonesSection() -> UIView? {
         let zones = viewModel.heartRateZoneDistribution.filter { $0.ratio > 0 }
-        guard !zones.isEmpty else { return }
+        guard !zones.isEmpty else { return nil }
 
-        addSpacer(10)
-        contentStack.addArrangedSubview(
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 8
+
+        stack.addArrangedSubview(
             makeLabel(
                 HyroxSimStrings.Localizable.Summary.Zones.title.uppercased(),
-                font: .systemFont(ofSize: 12, weight: .black),
+                font: .systemFont(ofSize: 11, weight: .black),
                 color: DesignTokens.Color.accent
             )
         )
-        addSpacer(6)
 
         let barView = StackedZoneBarView()
+        barView.layer.cornerRadius = 6
+        barView.layer.cornerCurve = .continuous
         barView.zones = zones.map {
             StackedZoneBarView.ZoneData(
                 zone: $0.zone,
@@ -374,7 +531,8 @@ final class WorkoutSummaryViewController: UIViewController {
                 durationText: $0.durationText
             )
         }
-        contentStack.addArrangedSubview(barView)
+        stack.addArrangedSubview(barView)
+        return stack
     }
 
     private func makeSpacerView(_ height: CGFloat) -> UIView {
@@ -383,17 +541,37 @@ final class WorkoutSummaryViewController: UIViewController {
         return spacer
     }
 
-    private func addHeader() {
-        let captionLabel = UILabel()
-        captionLabel.font = DesignTokens.Font.wide(11, weight: .bold)
-        captionLabel.textColor = DesignTokens.Color.textSecondary
-        captionLabel.setTracked("FINISH · \(viewModel.titleText.uppercased())", kern: 3)
-        captionLabel.adjustsFontSizeToFitWidth = true
-        captionLabel.minimumScaleFactor = 0.7
+    private func addHeroHeaderCard() {
+        let card = TacticalCardView()
+        card.backgroundColor = Self.cardSurfaceColor
+        card.layer.cornerRadius = 22
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        card.showsCornerBrackets = true
+
+        let finishBadge = TacticalPillBadge()
+        finishBadge.configure(
+            text: "FINISH · \(viewModel.titleText.uppercased())",
+            foreground: DesignTokens.Color.accent,
+            background: UIColor(white: 1.0, alpha: 0.08),
+            border: DesignTokens.Color.borderSubtle
+        )
+
+        let dateLabel = UILabel()
+        dateLabel.text = viewModel.dateText
+        dateLabel.font = .systemFont(ofSize: 11.5, weight: .medium)
+        dateLabel.textColor = DesignTokens.Color.textTertiary
+        dateLabel.textAlignment = .right
+        dateLabel.setContentHuggingPriority(.required, for: .horizontal)
+
+        let topRow = UIStackView(arrangedSubviews: [finishBadge, UIView()])
+        topRow.axis = .horizontal
+        topRow.alignment = .center
+        topRow.spacing = 8
 
         let totalLabel = UILabel()
         totalLabel.text = viewModel.totalTimeText
-        totalLabel.font = DesignTokens.Font.number(72)
+        totalLabel.font = DesignTokens.Font.number(58)
         totalLabel.textColor = DesignTokens.Color.textPrimary
         totalLabel.adjustsFontSizeToFitWidth = true
         totalLabel.minimumScaleFactor = 0.5
@@ -404,59 +582,63 @@ final class WorkoutSummaryViewController: UIViewController {
         goalLabel.font = .systemFont(ofSize: 12, weight: .bold)
         goalLabel.textColor = DesignTokens.Color.textSecondary
         goalLabel.setTracked(
-            hasGoal
-                ? HyroxSimStrings.Localizable.Summary.goalFormat(viewModel.totalGoalText).uppercased()
-                : viewModel.dateText.uppercased(),
-            kern: 1
+            hasGoal ? HyroxSimStrings.Localizable.Summary.goalFormat(viewModel.totalGoalText).uppercased() : "",
+            kern: 0.8
         )
+        goalLabel.isHidden = !hasGoal
 
-        let deltaLabel = UILabel()
-        deltaLabel.text = viewModel.totalDelta.text
-        deltaLabel.font = DesignTokens.Font.number(16)
-        deltaLabel.textColor = color(for: viewModel.totalDelta.tone)
-        deltaLabel.textAlignment = .right
-        deltaLabel.isHidden = !hasGoal
-        deltaLabel.setContentHuggingPriority(.required, for: .horizontal)
+        let deltaPill = TacticalPillBadge()
+        let deltaToneColor = color(for: viewModel.totalDelta.tone)
+        deltaPill.configure(
+            text: viewModel.totalDelta.text,
+            foreground: deltaToneColor,
+            background: deltaToneColor.withAlphaComponent(0.14),
+            border: nil
+        )
+        deltaPill.isHidden = !hasGoal
 
-        let goalRow = UIStackView(arrangedSubviews: [goalLabel, deltaLabel])
+        let goalRow = UIStackView(arrangedSubviews: [goalLabel, deltaPill, UIView(), dateLabel])
         goalRow.axis = .horizontal
-        goalRow.alignment = .firstBaseline
+        goalRow.alignment = .center
+        goalRow.spacing = 8
 
-        let dateLabel = UILabel()
-        dateLabel.text = viewModel.dateText
-        dateLabel.font = .systemFont(ofSize: 11, weight: .medium)
-        dateLabel.textColor = DesignTokens.Color.textTertiary
-        dateLabel.isHidden = !hasGoal
-
-        let stack = UIStackView(arrangedSubviews: [captionLabel, totalLabel, goalRow, dateLabel])
+        let stack = UIStackView(arrangedSubviews: [topRow, totalLabel, goalRow])
         stack.axis = .vertical
-        stack.spacing = 2
-        stack.setCustomSpacing(4, after: goalRow)
-        contentStack.addArrangedSubview(stack)
-    }
+        stack.spacing = 6
+        stack.setCustomSpacing(10, after: topRow)
 
-    /// 구간 띠: 런 블록과 스테이션을 한 칸씩, 목표보다 빨랐으면 골드·늦었으면 주황.
-    private func addStrip() {
         let cells = SegmentStripView.cells(for: viewModel.workout)
-        guard !cells.isEmpty else { return }
+        if !cells.isEmpty {
+            let strip = SegmentStripView(cellHeight: 12)
+            strip.cells = cells
+            stack.setCustomSpacing(14, after: hasGoal ? goalRow : totalLabel)
+            stack.addArrangedSubview(strip)
 
-        let strip = SegmentStripView()
-        strip.cells = cells
-        addSpacer(14)
-        contentStack.addArrangedSubview(strip)
+            let judged = cells.filter { $0 != .neutral }
+            if !judged.isEmpty {
+                let ahead = judged.filter { $0 == .ahead }.count
+                let caption = UILabel()
+                caption.font = .systemFont(ofSize: 10, weight: .bold)
+                caption.textColor = DesignTokens.Color.textSecondary
+                caption.setTracked("\(ahead) OF \(judged.count) SEGMENTS AHEAD OF GOAL", kern: 1)
+                stack.setCustomSpacing(8, after: strip)
+                stack.addArrangedSubview(caption)
+            }
+        }
 
-        let judged = cells.filter { $0 != .neutral }
-        guard !judged.isEmpty else { return }
-        let ahead = judged.filter { $0 == .ahead }.count
-        let caption = UILabel()
-        caption.font = .systemFont(ofSize: 10, weight: .bold)
-        caption.textColor = DesignTokens.Color.textSecondary
-        caption.setTracked("\(ahead) OF \(judged.count) SEGMENTS AHEAD OF GOAL", kern: 1)
-        addSpacer(8)
-        contentStack.addArrangedSubview(caption)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 18),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -18),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -18)
+        ])
+
+        contentStack.addArrangedSubview(card)
     }
 
-    private func addTableHeader(_ columns: [String]) {
+    private func makeTableHeader(_ columns: [String]) -> UIView {
         let row = UIStackView()
         row.alignment = .center
         row.spacing = Layout.rowSpacing
@@ -484,8 +666,7 @@ final class WorkoutSummaryViewController: UIViewController {
         trailingSpacer.widthAnchor.constraint(equalToConstant: Layout.chevronWidth).isActive = true
         row.addArrangedSubview(trailingSpacer)
 
-        contentStack.addArrangedSubview(row)
-        addSeparator()
+        return row
     }
 
     private func addRunGroupRow(
@@ -565,11 +746,11 @@ final class WorkoutSummaryViewController: UIViewController {
         return container
     }
 
-    private func addRunGroupSection(
+    private func makeRunGroupSection(
         _ runGroup: WorkoutSummaryViewModel.RunGroupItem,
         expandable: Bool,
         expanded: Bool
-    ) {
+    ) -> UIView {
         let sectionStack = UIStackView()
         sectionStack.axis = .vertical
         sectionStack.spacing = 0
@@ -591,7 +772,7 @@ final class WorkoutSummaryViewController: UIViewController {
             sectionStack.addArrangedSubview(detailsContainer)
         }
 
-        contentStack.addArrangedSubview(sectionStack)
+        return sectionStack
     }
 
     private func makeDetailRow(_ detail: WorkoutSummaryViewModel.DetailItem) -> UIView {
@@ -642,7 +823,7 @@ final class WorkoutSummaryViewController: UIViewController {
         return container
     }
 
-    private func addStationRow(_ station: WorkoutSummaryViewModel.SectionStationItem) {
+    private func makeStationRow(_ station: WorkoutSummaryViewModel.SectionStationItem) -> UIView {
         let row = UIStackView()
         row.alignment = .center
         row.spacing = Layout.rowSpacing
@@ -685,10 +866,10 @@ final class WorkoutSummaryViewController: UIViewController {
             row.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -5)
         ])
-        contentStack.addArrangedSubview(container)
+        return container
     }
 
-    private func addSummaryRow(_ label: String, _ value: String, highlighted: Bool = false) {
+    private func makeSummaryRow(_ label: String, _ value: String, highlighted: Bool = false) -> UIView {
         let row = UIStackView()
         row.distribution = .fill
 
@@ -719,10 +900,10 @@ final class WorkoutSummaryViewController: UIViewController {
             row.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -3)
         ])
-        contentStack.addArrangedSubview(container)
+        return container
     }
 
-    private func addHeartRateRow() {
+    private func makeHeartRateRow() -> UIView {
         let row = UIStackView()
         row.axis = .horizontal
         row.spacing = 10
@@ -743,7 +924,7 @@ final class WorkoutSummaryViewController: UIViewController {
             )
         )
 
-        contentStack.addArrangedSubview(row)
+        return row
     }
 
     private func makeHeartMetricCell(symbolName: String, title: String, value: String) -> UIView {
@@ -753,7 +934,7 @@ final class WorkoutSummaryViewController: UIViewController {
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: 12).isActive = true
 
-        let titleLabel = makeLabel(title, font: .systemFont(ofSize: 13, weight: .medium), color: DesignTokens.Color.textSecondary)
+        let titleLabel = makeLabel(title, font: .systemFont(ofSize: 12.5, weight: .medium), color: DesignTokens.Color.textSecondary)
 
         let leading = UIStackView(arrangedSubviews: [icon, titleLabel])
         leading.axis = .horizontal
@@ -773,13 +954,19 @@ final class WorkoutSummaryViewController: UIViewController {
         row.distribution = .fill
 
         let container = UIView()
+        container.backgroundColor = Self.bentoTileSurfaceColor
+        container.layer.cornerRadius = 14
+        container.layer.cornerCurve = .continuous
+        container.layer.borderWidth = 0.5
+        container.layer.borderColor = DesignTokens.Color.borderSubtle.cgColor
+        container.clipsToBounds = true
         row.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(row)
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: container.topAnchor, constant: 3),
-            row.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -3)
+            row.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
+            row.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 12),
+            row.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
+            row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10)
         ])
         return container
     }
@@ -787,6 +974,9 @@ final class WorkoutSummaryViewController: UIViewController {
     private func makeBadge(text: String) -> UIView {
         let container = UIView()
         container.backgroundColor = DesignTokens.Color.accent
+        container.layer.cornerRadius = 6
+        container.layer.cornerCurve = .continuous
+        container.clipsToBounds = true
         container.translatesAutoresizingMaskIntoConstraints = false
         container.widthAnchor.constraint(equalToConstant: 30).isActive = true
         container.heightAnchor.constraint(equalToConstant: 18).isActive = true
@@ -876,7 +1066,10 @@ final class WorkoutSummaryViewController: UIViewController {
     private func styleDeltaChip(_ label: UILabel, tone: WorkoutSummaryViewModel.DeltaTone) {
         guard tone != .neutral else { return }
         label.textAlignment = .center
-        label.backgroundColor = color(for: tone).withAlphaComponent(0.2)
+        label.backgroundColor = color(for: tone).withAlphaComponent(0.18)
+        label.layer.cornerRadius = 6
+        label.layer.cornerCurve = .continuous
+        label.clipsToBounds = true
         label.heightAnchor.constraint(equalToConstant: 20).isActive = true
     }
 
@@ -896,10 +1089,10 @@ final class WorkoutSummaryViewController: UIViewController {
         contentStack.addArrangedSubview(spacer)
     }
 
-    private func addSeparator(color: UIColor = UIColor.white.withAlphaComponent(0.1)) {
+    private func makeSeparatorView(color: UIColor = DesignTokens.Color.hairline) -> UIView {
         let separator = UIView()
         separator.backgroundColor = color
         separator.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
-        contentStack.addArrangedSubview(separator)
+        return separator
     }
 }

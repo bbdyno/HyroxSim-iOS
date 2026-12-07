@@ -36,9 +36,15 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
 
                 WorkoutActionPage(
                     isPaused: model.isPaused,
+                    isLastSegment: model.isLastSegment,
+                    accentColor: accentColor,
                     onTogglePause: {
                         WKInterfaceDevice.current().play(.click)
                         model.togglePause()
+                    },
+                    onAdvance: {
+                        WKInterfaceDevice.current().play(model.isLastSegment ? .success : .directionUp)
+                        model.advance()
                     },
                     onEnd: {
                         WKInterfaceDevice.current().play(.stop)
@@ -47,19 +53,16 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
                 )
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .background(displayBackgroundView.ignoresSafeArea())
+            .background(WatchTheme.backgroundOLED.ignoresSafeArea())
         }
     }
 
-    /// 한눈에 읽히는 것만 둔다: 구간 띠, 지금 구간 이름, 큰 타이머, 목표 대비, 그리고 심박·총 시간.
-    /// 페이스·다음 구간·총 목표 대비는 뺐다 — 작은 화면에서 숫자가 많으면 아무것도 안 읽힌다.
-    /// 자세한 조작은 옆 페이지(스와이프)에 그대로 있다.
     @ViewBuilder
     private func metricsPage(in proxy: GeometryProxy) -> some View {
         let horizontalPadding: CGFloat = proxy.size.width < 190 ? 10 : 12
         let topPadding: CGFloat = 4
         let isCompact = proxy.size.height < 190
-        let timerSize: CGFloat = isLuminanceReduced ? 44 : (isCompact ? 50 : 58)
+        let timerSize: CGFloat = isLuminanceReduced ? 44 : (isCompact ? 48 : 54)
         let edgeClearance = max(proxy.size.width * 0.08, 14)
         let knobSize: CGFloat = 44
         // 넘김 손잡이는 왼쪽 아래 구석에 있다. 심박·총 시간은 그 오른쪽 같은 높이에 둔다 —
@@ -69,43 +72,28 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
 
         VStack(spacing: 0) {
             if !model.stripCells.isEmpty {
-                WatchSegmentStrip(cells: model.stripCells, dimmed: isLuminanceReduced)
-                    .frame(height: 5)
-                    .padding(.bottom, 6)
+                WatchSegmentStrip(
+                    cells: model.stripCells,
+                    currentAccent: accentColor,
+                    dimmed: isLuminanceReduced
+                )
+                .frame(height: 6)
+                .padding(.bottom, 6)
             }
 
-            Text(currentTitleText.uppercased())
-                .font(.system(size: 12, weight: .heavy).width(.expanded))
-                .tracking(1.2)
-                .foregroundStyle(titleColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            phaseHeaderRow
 
             Spacer(minLength: 0)
 
             Text(model.segmentElapsedText)
-                .font(.system(size: timerSize, weight: .black).italic().monospacedDigit())
+                .font(.system(size: timerSize, weight: .black, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
 
-            if model.goalText != "—" {
-                Text(model.goalDeltaText)
-                    .font(.system(size: isLuminanceReduced ? 20 : 26, weight: .black).italic().monospacedDigit())
-                    .foregroundStyle(goalDeltaColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
-            } else if !isLuminanceReduced, model.accent == .station, let target = model.stationTargetText {
-                // 목표 시간이 없는 스테이션은 수행량이라도 보여 준다.
-                Text(target)
-                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
+            deltaOrTargetBadge
+                .padding(.top, 2)
 
             Spacer(minLength: 0)
 
@@ -115,14 +103,16 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
                         Image(systemName: "heart.fill")
                             .font(.system(size: 10, weight: .bold))
                         Text(model.heartRateText)
-                            .font(.system(size: 17, weight: .heavy).monospacedDigit())
+                            .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
                     }
-                    .foregroundStyle(model.heartRateText == "—" ? .white.opacity(0.5) : displayHeartColor)
+                    .foregroundStyle(model.heartRateText == "—" ? .white.opacity(0.45) : displayHeartColor)
                     .lineLimit(1)
+
                     Spacer(minLength: 4)
+
                     Text(model.totalElapsedText)
-                        .font(.system(size: 17, weight: .heavy).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.75))
+                        .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.78))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -133,7 +123,7 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
         .padding(.top, topPadding)
         .padding(.bottom, bottomContentInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(displayBackgroundView.ignoresSafeArea())
+        .background(WatchTheme.backgroundOLED.ignoresSafeArea())
         .overlay {
             if !isLuminanceReduced {
                 WorkoutControlBar(
@@ -153,29 +143,129 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
         }
     }
 
-    private var accentColor: Color {
-        switch model.accent {
-        case .run: return .blue
-        case .roxZone: return .orange
-        case .station: return .yellow
+    @ViewBuilder
+    private var phaseHeaderRow: some View {
+        HStack(spacing: 6) {
+            if !model.isConnected {
+                WatchFrostedPill(
+                    text: "PHONE DISCONNECTED",
+                    tint: WatchTheme.destructiveSoft,
+                    fontSize: 9,
+                    horizontalPadding: 7,
+                    verticalPadding: 3
+                )
+            } else {
+                WatchFrostedPill(
+                    text: phasePillText,
+                    tint: displayAccentColor,
+                    fontSize: 10,
+                    horizontalPadding: 8,
+                    verticalPadding: 3,
+                    glow: !isLuminanceReduced
+                )
+
+                if model.accent == .roxZone,
+                   let nextTitle = model.nextDisplayTitle,
+                   !isLuminanceReduced {
+                    Text("→ \(nextTitle)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(WatchTheme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if model.isPaused && !isLuminanceReduced {
+                WatchFrostedPill(
+                    text: "PAUSED",
+                    tint: WatchTheme.coralAmber,
+                    fontSize: 8,
+                    horizontalPadding: 6,
+                    verticalPadding: 2
+                )
+            }
         }
+    }
+
+    @ViewBuilder
+    private var deltaOrTargetBadge: some View {
+        if model.goalText != "—" {
+            let deltaColor = isLuminanceReduced ? Color.white.opacity(0.85) : goalDeltaColor
+            Text(model.goalDeltaText)
+                .font(.system(size: isLuminanceReduced ? 17 : 20, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(deltaColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(deltaColor.opacity(isLuminanceReduced ? 0.08 : 0.16)))
+                .overlay {
+                    Capsule().strokeBorder(deltaColor.opacity(isLuminanceReduced ? 0.2 : 0.42), lineWidth: 0.5)
+                }
+                .shadow(color: isLuminanceReduced ? .clear : deltaColor.opacity(0.32), radius: 5)
+        } else if !isLuminanceReduced, model.accent == .station, let target = model.stationTargetText {
+            // 목표 시간이 없는 스테이션은 수행량이라도 보여 준다.
+            WatchFrostedPill(
+                text: target,
+                tint: .white.opacity(0.88),
+                fontSize: 12,
+                horizontalPadding: 10,
+                verticalPadding: 3
+            )
+        }
+    }
+
+    private var phasePillText: String {
+        switch model.accent {
+        case .run:
+            let compact = model.segmentLabel
+                .replacingOccurrences(of: " / ", with: "/")
+                .uppercased()
+            return compact.isEmpty ? model.currentDisplayTitle.uppercased() : compact
+
+        case .roxZone:
+            return "ROXZONE"
+
+        case .station:
+            let name = model.currentDisplayTitle.uppercased()
+            if let number = parsedStationNumber(from: model.segmentLabel) {
+                return "\(number) \(name)"
+            }
+            return name
+        }
+    }
+
+    private func parsedStationNumber(from label: String) -> String? {
+        // Parses "STATION 2 / 8" -> "02"
+        let upper = label.uppercased()
+        guard upper.hasPrefix("STATION") else { return nil }
+        let digits = upper
+            .replacingOccurrences(of: "STATION", with: "")
+            .trimmingCharacters(in: .whitespaces)
+            .split(separator: "/")
+            .first?
+            .trimmingCharacters(in: .whitespaces)
+        guard let digits, let value = Int(digits) else { return nil }
+        return String(format: "%02d", value)
+    }
+
+    private var accentColor: Color {
+        WatchTheme.phaseColor(for: model.accent)
     }
 
     private var displayAccentColor: Color {
         isLuminanceReduced ? .white : accentColor
     }
 
-    private var currentTitleText: String {
-        model.isConnected ? model.currentDisplayTitle : "PHONE DISCONNECTED"
-    }
-
     private var heartColor: Color {
         switch model.heartRateZone {
-        case .z1: return .gray
-        case .z2: return .blue
-        case .z3: return .green
-        case .z4: return .orange
-        case .z5: return .red
+        case .z1: return WatchTheme.textSecondary
+        case .z2: return WatchTheme.runCyan
+        case .z3: return WatchTheme.emerald
+        case .z4: return WatchTheme.coralAmber
+        case .z5: return WatchTheme.destructiveSoft
         case .none: return .white
         }
     }
@@ -184,59 +274,54 @@ struct WorkoutDisplayView<Model: WorkoutDisplaying & AnyObject>: View {
         isLuminanceReduced ? .white : heartColor
     }
 
-    private var titleColor: Color {
-        if !model.isConnected { return .red }
-        switch model.accent {
-        case .station: return displayAccentColor
-        case .roxZone: return .white.opacity(0.88)
-        case .run: return displayAccentColor
-        }
-    }
-
-    /// 운동 중 배경은 항상 블랙 — 구간 종류는 이름 색으로만 구분한다(폰과 같은 규칙).
-    private var displayBackgroundView: some View { Color.black }
-
     private var goalDeltaColor: Color {
         if model.goalText == "—" { return .white.opacity(0.8) }
-        // 앞서면 골드, 뒤지면 오렌지 (폰과 같은 규칙).
-        return model.isOverGoal ? WatchPalette.overGoal : WatchPalette.accent
+        return WatchTheme.deltaColor(isOverGoal: model.isOverGoal)
     }
-
 }
 
 // MARK: - 구간 띠
 
 enum WatchPalette {
-    static let accent = Color(red: 1.0, green: 0.84, blue: 0.0)
-    static let overGoal = Color(red: 1.0, green: 0.48, blue: 0.2)
+    static let accent = WatchTheme.voltGold
+    static let overGoal = WatchTheme.coralAmber
 }
 
-/// 레이스 전체를 한 줄로. 끝난 칸은 목표 대비 색, 지금 칸은 흰색.
+/// 레이스 전체를 한 줄로. 끝난 칸은 목표 대비 색(에메랄드/코랄), 지금 칸은 위상 컬러 발광.
 struct WatchSegmentStrip: View {
     let cells: [SegmentStripState]
+    var currentAccent: Color = .white
     var dimmed = false
 
     var body: some View {
         GeometryReader { proxy in
-            let gap: CGFloat = 1.5
+            let gap: CGFloat = 2
             let count = CGFloat(max(cells.count, 1))
-            let width = max((proxy.size.width - gap * (count - 1)) / count, 1)
+            let width = max((proxy.size.width - gap * (count - 1)) / count, 2)
             HStack(spacing: gap) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                    Rectangle().fill(color(for: cell)).frame(width: width)
+                    let isCurrent = cell == .current
+                    Capsule()
+                        .fill(color(for: cell))
+                        .frame(width: width, height: isCurrent ? 6 : 4)
+                        .shadow(
+                            color: (isCurrent && !dimmed) ? currentAccent.opacity(0.75) : .clear,
+                            radius: isCurrent ? 3 : 0
+                        )
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .accessibilityHidden(true)
     }
 
     private func color(for cell: SegmentStripState) -> Color {
         switch cell {
-        case .ahead: return dimmed ? .white.opacity(0.7) : WatchPalette.accent
-        case .behind: return dimmed ? .white.opacity(0.45) : WatchPalette.overGoal
+        case .ahead: return dimmed ? .white.opacity(0.65) : WatchTheme.emerald
+        case .behind: return dimmed ? .white.opacity(0.45) : WatchTheme.coralAmber
         case .neutral: return .white.opacity(0.45)
-        case .current: return .white
-        case .upcoming: return .white.opacity(0.18)
+        case .current: return dimmed ? .white : currentAccent
+        case .upcoming: return .white.opacity(0.15)
         }
     }
 }
